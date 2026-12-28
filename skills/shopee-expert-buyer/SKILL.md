@@ -1,9 +1,9 @@
 ---
 name: shopee-expert-buyer
-description: End-to-end expert Shopee product researcher and evidence-based auditor (v3.0). Runs a 7-phase workflow combining bottom-up top-sales discovery, live stock & variant price verification, 1-3 star review defect mining, scientific INCI/material auditing, deterministic Lifetime ROI (TCO) & 100-point scoring via scripts/roi_calculator.mjs with a >=18/25 Quality-Floor Gate, parallel shopping-auditor delegation for multi-item lists, and Zero-Guess Checkout variant instructions. Use whenever the user asks to find, compare, evaluate, or buy products on Shopee.
+description: End-to-end expert Shopee product researcher and evidence-based auditor (v3.1). Runs a 7-phase workflow combining bottom-up top-sales discovery, ironclad Zero-Guessed-Price & live stock/variant verification, 1-3 star review defect mining, scientific INCI/material auditing, deterministic Lifetime ROI (TCO) & 100-point scoring via scripts/roi_calculator.mjs with priceVerified and >=18/25 Quality-Floor Hard Gates, parallel shopping-auditor delegation for multi-item lists, and Zero-Guess Checkout variant instructions. Use whenever the user asks to find, compare, evaluate, or buy products on Shopee.
 ---
 
-# Shopee Expert Buyer v3.0 (7-Phase Evidence-Based Pipeline)
+# Shopee Expert Buyer v3.1 (7-Phase Evidence-Based Pipeline)
 
 Run this 7-phase workflow to turn any single-item or multi-item shopping request into a verified, in-stock, high-ROI buying decision backed by live Shopee data, 1–3★ defect mining, material/biomedical science, deterministic TCO math, and zero-guesswork checkout instructions.
 
@@ -36,14 +36,21 @@ Extract from the user's prompt (ask only if critically ambiguous; otherwise stat
 
 ---
 
-## Phase 3: Live Stock & Exact Variant Verification (Defeating Bait Prices)
-**Never recommend an out-of-stock listing or score a product using its search-card bait price.**
+## Phase 3: Live Stock, Exact Variant & Zero-Guessed-Price Verification
+**Never recommend an out-of-stock listing, never score a product using its search-card bait price, and NEVER guess or estimate a price.**
 
-1. For the top 3–5 finalists, call `get_product_variants` (and `get_product_detail` when full specs/description are needed) to confirm:
+1. **Ironclad Zero-Guessed-Price Rule:**
+   - NEVER estimate, extrapolate, or recall prices from memory or from price-less search snippets (e.g., `firecrawl_search` snippets without an explicit `₫` figure on a live listing).
+   - Tag every candidate's price provenance using `priceSource`:
+     - `"shopee_live_variant"` — exact target variant price verified via `get_product_variants` / `get_product_detail` (preferred).
+     - `"shopee_live_search"` — search-card price only (triggers `BAIT_OR_MISMATCH` warning; must verify exact variant before checkout).
+     - `"user_screenshot"` — price explicitly provided/confirmed by the user from a live screenshot.
+     - `"unverified"` — live price could not be observed (sets `priceVerified: false`, auto-disqualified from ROI/TCO).
+2. For the top 3–5 finalists, call `get_product_variants` (and `get_product_detail` when full specs/description are needed) to confirm:
    - The listing is active and the **exact target variant is IN STOCK (`in_stock: true`)**.
    - The **real price of the exact target variant** (defeating bait-and-switch cards that display a 15k mini sample, carrying pouch, or wrong-size option).
    - Every sibling variant (A/B/C/D: size, thickness, version, pack count, scent/color) so you can flag traps inside the same listing.
-2. **Anti-Bot / CAPTCHA Boundary:** If Shopee triggers a CAPTCHA or login wall, never attempt to bypass it. Label stock explicitly as *"chưa xác thực tồn kho tự động do CAPTCHA"*, ask the user to verify in browser if needed, and provide a backup Shopee Mall link.
+3. **Anti-Bot / CAPTCHA Boundary:** If Shopee triggers a CAPTCHA or login wall, never attempt to bypass it. Print **`Giá: Chưa xác thực (cần mở link xem)`**, label stock explicitly as *"chưa xác thực tồn kho tự động do CAPTCHA"*, NEVER fabricate a price or run TCO on a guessed price, ask the user to open/verify in browser, and provide a backup Shopee Mall link.
 
 ---
 
@@ -73,7 +80,8 @@ Verify **real composition and physical specs**, never Shopee banner claims:
 ## Phase 6: Deterministic Lifetime ROI (TCO) & 100-Point Scoring
 Do NOT do mental arithmetic for final rankings. Use `scripts/roi_calculator.mjs` to enforce deterministic TCO math and hard gates.
 
-1. Prepare a JSON array of finalists using each finalist's **verified exact-variant price**, expected lifespan or effective units, live stock status, and criterion scores from `references/scoring-rubric.md`:
+1. Prepare a JSON array of finalists using each finalist's **verified exact-variant price** (with `priceVerified` and `priceSource`), expected lifespan or effective units, live stock status, and criterion scores from `references/scoring-rubric.md`:
+   - **Hard Gate (`priceVerified`):** NEVER run TCO on a guessed/estimated price. If live price could not be fetched, set `priceVerified: false` and `priceSource: "unverified"` (or omit from TCO and display `Giá: Chưa xác thực (cần mở link xem)`). If `priceSource === "shopee_live_search"`, the script emits a `BAIT_OR_MISMATCH` warning reminding you to verify the exact variant price.
    - **Objective Score (70 pts):**
      1. `Safety, Material / INCI Integrity & Durability` — **0–25 pts** *(Hard Gate: MUST be `>= 18/25`)*
      2. `Scientific Efficacy / Technical Performance` — **0–15 pts**
@@ -89,7 +97,7 @@ Do NOT do mental arithmetic for final rankings. Use `scripts/roi_calculator.mjs`
    node skills/shopee-expert-buyer/scripts/roi_calculator.mjs candidates.json --json
    ```
 3. Verify the script's hard-gate outputs:
-   - Any item with `safetyDurability < 18` or `inStock === false` is automatically moved to **Rejected** with its exact failure reason.
+   - Any item with `priceVerified === false` / `priceSource === "unverified"`, `safetyDurability < 18`, or `inStock === false` is automatically moved to **Rejected** with its exact failure reason (`PRICE_UNVERIFIED`, `QUALITY_FLOOR_FAIL`, `OUT_OF_STOCK`).
    - Verdict Tiers: `85–100` (**Strong Buy**), `75–84` (**Recommended / Conditional**), `< 75` or gate failure (**Reject**).
 
 ---
@@ -101,7 +109,7 @@ Present the final recommendation using this exact structure so the buyer can cli
 ### 1. Top Pick (Best Lifetime ROI) — [Product Name]
 - **Score:** `XX/100` (`Objective XX/70` + `Subjective XX/30`) — **[Strong Buy / Recommended]**
 - **Live Stock:** `Còn hàng` *(or `Chưa xác thực do CAPTCHA` + Backup Mall Link)*
-- **Exact Variant Price & TCO:** `XXX,000₫` → **`X,XXX₫ / tháng`** *(or `/ ngày hiệu quả` / `/ lần dùng`)*
+- **Exact Variant Price & TCO:** `XXX,000₫` (`priceSource`: `shopee_live_variant`) → **`X,XXX₫ / tháng`** *(or `/ ngày hiệu quả` / `/ lần dùng`; if live price is blocked by CAPTCHA, print **`Giá: Chưa xác thực (cần mở link xem)`** and DO NOT compute TCO or guess a number)*
 - **Shopee Link:** [Shop Name (Mall/Preferred)](https://shopee.vn/...)
 - **Zero-Guess Variant Selection ("Bấm đúng ô phân loại nào"):**
   - **Bấm đúng ô:** `[Exact variant name: model + size/thickness/pack + color]` (`XXX,000₫`)

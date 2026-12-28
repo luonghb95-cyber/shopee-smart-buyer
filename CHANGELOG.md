@@ -5,6 +5,17 @@ All notable changes to **Shopee Smart Buyer** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-28
+
+### Added
+- **Zero-Guessed-Price Hard Gate (`skills/shopee-expert-buyer/scripts/roi_calculator.mjs`):** Added `VALID_PRICE_SOURCES` (`shopee_live_variant`, `shopee_live_search`, `user_screenshot`, `unverified`) and `priceVerified` validation. Candidates with `priceVerified: false` or `priceSource: "unverified"` skip TCO math (`tcoValue: null`, `tcoLabel: "Chưa xác thực"`, `roi: 0`) and are auto-disqualified with `PRICE_UNVERIFIED` — preventing guessed-price recommendations (such as the 150k vs 394k incident).
+- **Search-Card Price Mismatch Warning (`BAIT_OR_MISMATCH`):** Emits an explicit warning when `priceSource === "shopee_live_search"` so the exact target variant price is confirmed via `get_product_variants` before checkout.
+- **Zero-Guessed-Price Regression Test (`tests/test_roi_calculator.mjs`):** Added test #6 verifying `PRICE_UNVERIFIED` auto-disqualification (for both `priceVerified: false` and `priceSource: "unverified"`) and `BAIT_OR_MISMATCH` warning detection.
+
+### Changed
+- **Ironclad Zero-Guessed-Price Rule (`rules/AGENTS.md`, `skills/shopee-expert-buyer/SKILL.md`, `agents/shopping-auditor.md`):** Explicitly forbids estimated/memory prices or price-less `firecrawl_search` snippets; mandates printing `Giá: Chưa xác thực (cần mở link xem)` and skipping TCO when CAPTCHA blocks live pricing.
+- **Manifest & Documentation (`plugin.json`, `README.md`):** Bumped plugin version to `3.1.0` and documented the Zero-Guessed-Price Hard Gate.
+
 ## [3.0.0] - 2026-12-28
 
 ### Added

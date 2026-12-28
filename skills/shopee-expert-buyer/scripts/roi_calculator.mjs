@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Shopee Smart Buyer v3.0 — Deterministic Lifetime ROI (TCO) & 100-Point Dual Rubric Calculator
+ * Shopee Smart Buyer v3.1 — Deterministic Lifetime ROI (TCO) & 100-Point Dual Rubric Calculator
  * Zero-dependency Node.js ESM script (Windows / macOS / Linux compatible).
  *
  * Exported API:
@@ -8,6 +8,7 @@
  *   - PASS_SCORE_MIN (75)
  *   - STRONG_BUY_MIN (85)
  *   - BAIT_PRICE_RATIO_THRESHOLD (2.5)
+ *   - VALID_PRICE_SOURCES
  *   - calculateTco(candidate)
  *   - evaluateCandidates(candidates, options)
  *   - formatMarkdownReport(result, options)
@@ -25,6 +26,12 @@ export const QUALITY_FLOOR_MIN = 18;
 export const PASS_SCORE_MIN = 75;
 export const STRONG_BUY_MIN = 85;
 export const BAIT_PRICE_RATIO_THRESHOLD = 2.5;
+export const VALID_PRICE_SOURCES = [
+  "shopee_live_variant",
+  "shopee_live_search",
+  "user_screenshot",
+  "unverified",
+];
 
 const SCORE_CAPS = {
   safetyDurability: 25,
@@ -241,7 +248,24 @@ export function evaluateCandidates(input, options = {}) {
 
   // Step 1: Compute TCO and pre-check hard gates
   const prepped = candidates.map((raw, index) => {
-    const tco = calculateTco(raw);
+    const rawPriceSource =
+      raw.priceSource != null ? String(raw.priceSource).trim().toLowerCase() : null;
+    const priceSource =
+      rawPriceSource ?? (raw.priceVerified === false ? "unverified" : "shopee_live_variant");
+    const priceVerified = raw.priceVerified !== false && priceSource !== "unverified";
+
+    const tco = priceVerified
+      ? calculateTco(raw)
+      : {
+          mode: detectMode(raw),
+          tcoValue: null,
+          tcoUnit: "unverified",
+          tcoLabel: "Chưa xác thực",
+          effectiveUnits: null,
+          effectiveUnitsLabel: "N/A",
+          totalLifecycleCost: null,
+        };
+
     const safetyDurability = getScoreValue(raw, "safetyDurability") ?? 0;
     const efficacy = getScoreValue(raw, "efficacy") ?? 0;
     const explicitRoi = getScoreValue(raw, "roi");
@@ -251,11 +275,16 @@ export function evaluateCandidates(input, options = {}) {
 
     const inStock = raw.inStock !== false;
     const passesQualityFloor = safetyDurability >= qualityFloorMin;
-    const passesHardGates = inStock && passesQualityFloor;
+    const passesHardGates = priceVerified && inStock && passesQualityFloor;
 
     const warnings = [];
+    if (priceSource === "shopee_live_search") {
+      warnings.push(
+        "BAIT_OR_MISMATCH: Price sourced from shopee_live_search card; verify exact target variant price via get_product_variants before checkout"
+      );
+    }
     const cardMinPrice = Number(raw.cardMinPrice);
-    if (Number.isFinite(cardMinPrice) && cardMinPrice > 0) {
+    if (priceVerified && Number.isFinite(cardMinPrice) && cardMinPrice > 0) {
       const baitRatio = Number(raw.price) / cardMinPrice;
       if (baitRatio >= BAIT_PRICE_RATIO_THRESHOLD) {
         warnings.push(
@@ -271,6 +300,8 @@ export function evaluateCandidates(input, options = {}) {
       index,
       raw,
       tco,
+      priceVerified,
+      priceSource,
       inStock,
       passesQualityFloor,
       passesHardGates,
@@ -286,10 +317,12 @@ export function evaluateCandidates(input, options = {}) {
     };
   });
 
-  // Step 2: Determine TCO min/max per mode for auto-ROI scoring (prefer hard-gate passers; fallback to all in mode)
+  // Step 2: Determine TCO min/max per mode for auto-ROI scoring (prefer hard-gate passers; fallback to verified items in mode)
   const modeBounds = new Map();
   for (const mode of ["durable", "consumable", "supplement"]) {
-    const inMode = prepped.filter((item) => item.tco.mode === mode);
+    const inMode = prepped.filter(
+      (item) => item.tco.mode === mode && Number.isFinite(item.tco.tcoValue)
+    );
     if (inMode.length === 0) continue;
     const gatePassers = inMode.filter((item) => item.passesHardGates);
     const pool = gatePassers.length >= 2 ? gatePassers : inMode;
@@ -304,9 +337,11 @@ export function evaluateCandidates(input, options = {}) {
   const evaluated = prepped.map((item) => {
     const bounds = modeBounds.get(item.tco.mode);
     const roiAutoScored = item.scores.roi === null;
-    const roiScore = roiAutoScored
-      ? computeAutoRoiScore(item.tco.tcoValue, bounds?.min, bounds?.max)
-      : item.scores.roi;
+    const roiScore = !item.priceVerified
+      ? 0
+      : roiAutoScored
+        ? computeAutoRoiScore(item.tco.tcoValue, bounds?.min, bounds?.max)
+        : item.scores.roi;
 
     const scores = {
       safetyDurability: item.scores.safetyDurability,
@@ -325,6 +360,11 @@ export function evaluateCandidates(input, options = {}) {
     const totalScore = round(objectiveScore + subjectiveScore, 1);
 
     const failureReasons = [];
+    if (!item.priceVerified) {
+      failureReasons.push(
+        "PRICE_UNVERIFIED: Never compute ROI or recommend using guessed/estimated prices"
+      );
+    }
     if (!item.inStock) {
       failureReasons.push("OUT_OF_STOCK: Target variant is out of stock (inStock === false)");
     }
@@ -345,12 +385,19 @@ export function evaluateCandidates(input, options = {}) {
       verdict = totalScore >= strongBuyMin ? "Strong Buy" : "Recommended";
     }
 
+    const numericPrice =
+      item.raw.price != null && Number.isFinite(Number(item.raw.price))
+        ? Number(item.raw.price)
+        : null;
+
     return {
       id: item.raw.id ?? `cand-${item.index + 1}`,
       name: item.raw.name ?? `Candidate ${item.index + 1}`,
       variant: item.raw.variant ?? "Default",
       avoidVariants: item.raw.avoidVariants ?? [],
-      price: Number(item.raw.price),
+      price: numericPrice,
+      priceVerified: item.priceVerified,
+      priceSource: item.priceSource,
       cardMinPrice: item.raw.cardMinPrice != null ? Number(item.raw.cardMinPrice) : null,
       inStock: item.inStock,
       stockStatus: item.raw.stockStatus ?? (item.inStock ? "in_stock" : "out_of_stock"),
@@ -406,13 +453,13 @@ export function evaluateCandidates(input, options = {}) {
  * Format evaluation results into a clean Markdown report.
  */
 export function formatMarkdownReport(result, options = {}) {
-  const title = options.title ?? "Shopee Smart Buyer v3.0 — Lifetime ROI & Dual-Rubric Report";
+  const title = options.title ?? "Shopee Smart Buyer v3.1 — Lifetime ROI & Dual-Rubric Report";
   const lines = [];
 
   lines.push(`# ${title}`);
   lines.push("");
   lines.push(
-    `**Evaluated:** ${result.summary.total} | **Passed:** ${result.summary.passed} | **Rejected:** ${result.summary.rejected} | **Hard Gates:** Safety/Durability \`>= ${QUALITY_FLOOR_MIN}/25\`, \`inStock !== false\`, Total \`>= ${PASS_SCORE_MIN}/100\``
+    `**Evaluated:** ${result.summary.total} | **Passed:** ${result.summary.passed} | **Rejected:** ${result.summary.rejected} | **Hard Gates:** \`priceVerified !== false\`, Safety/Durability \`>= ${QUALITY_FLOOR_MIN}/25\`, \`inStock !== false\`, Total \`>= ${PASS_SCORE_MIN}/100\``
   );
   lines.push("");
 
@@ -462,8 +509,9 @@ export function formatMarkdownReport(result, options = {}) {
     lines.push("| Product & Variant | Price | Lifetime TCO | Safety (/25) | Total (/100) | Exact Failure Reason(s) |");
     lines.push("| :--- | :---: | :---: | :---: | :---: | :--- |");
     for (const item of result.rejected) {
+      const priceLabel = item.priceVerified ? formatVnd(item.price) : "Chưa xác thực";
       lines.push(
-        `| ${item.name} (\`${item.variant}\`) | ${formatVnd(item.price)} | ${item.tco.tcoLabel} | ${item.scores.safetyDurability}/25 | ${item.totalScore}/100 | ${item.failureReasons.join("; ")} |`
+        `| ${item.name} (\`${item.variant}\`) | ${priceLabel} | ${item.tco.tcoLabel} | ${item.scores.safetyDurability}/25 | ${item.totalScore}/100 | ${item.failureReasons.join("; ")} |`
       );
     }
   }
@@ -481,7 +529,7 @@ async function readStdin() {
 }
 
 function printHelp() {
-  console.log(`Shopee Smart Buyer v3.0 — ROI & Dual-Rubric Calculator
+  console.log(`Shopee Smart Buyer v3.1 — ROI & Dual-Rubric Calculator
 
 Usage:
   node roi_calculator.mjs <path/to/candidates.json> [--json] [--title "Custom Title"]

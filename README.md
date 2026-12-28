@@ -1,23 +1,29 @@
-# Shopee Smart Buyer v3.0 — Antigravity Plugin
+# Shopee Smart Buyer v3.1 — Antigravity Plugin
 
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.1.0-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/Shopee-shopee.vn-ee4d2d.svg)](https://shopee.vn)
 
 An evidence-based, open-source shopping research plugin for **Google Antigravity** (and MCP-compatible AI agents) that turns your AI assistant into a rigorous product auditor for **Shopee Vietnam (`shopee.vn`)**.
 
-Instead of parroting sponsored listings or recommending cheap false-economy junk, **Shopee Smart Buyer v3.0** combines live Shopee MCP data, 1–3★ defect mining, scientific INCI/material verification, 7 Vietnam-specific category playbooks, and a deterministic **Lifetime ROI (Total Cost of Ownership)** calculator.
+Instead of parroting sponsored listings or recommending cheap false-economy junk, **Shopee Smart Buyer v3.1** combines live Shopee MCP data, a strict **Zero-Guessed-Price Hard Gate**, 1–3★ defect mining, scientific INCI/material verification, 7 Vietnam-specific category playbooks, and a deterministic **Lifetime ROI (Total Cost of Ownership)** calculator.
 
 ---
 
-## What's New in v3.0
+## What's New in v3.1
 
-1. **Deterministic Lifetime ROI Calculator (`roi_calculator.mjs`):** Zero-dependency Node.js ESM CLI & module that computes TCO across durables, consumables, and supplements, enforces hard quality-floor and stock gates, and ranks passing candidates reproducibly.
+1. **Zero-Guessed-Price Hard Gate (`PRICE_UNVERIFIED`):** `roi_calculator.mjs` now validates `priceVerified` and `priceSource` (`shopee_live_variant`, `shopee_live_search`, `user_screenshot`, `unverified`). Any candidate with `priceVerified: false` or `priceSource: "unverified"` skips TCO calculation (`tcoLabel: "Chưa xác thực"`, `roi: 0`) and is auto-disqualified — eliminating hallucinated or memory-based price recommendations.
+2. **Search-Card Price Warning (`BAIT_OR_MISMATCH`):** Candidates priced only from `shopee_live_search` cards trigger an explicit warning to verify the exact target variant via `get_product_variants` before checkout.
+3. **CAPTCHA-Safe Unverified Price Reporting:** Across `rules/AGENTS.md`, `SKILL.md`, and `agents/shopping-auditor.md`, estimated prices and price-less web snippets are forbidden; when CAPTCHA blocks live pricing, the assistant outputs `Giá: Chưa xác thực (cần mở link xem)` and never runs TCO math.
+
+## Core Capabilities (v3.0+)
+
+1. **Deterministic Lifetime ROI Calculator (`roi_calculator.mjs`):** Zero-dependency Node.js ESM CLI & module that computes TCO across durables, consumables, and supplements, enforces hard price-verification, quality-floor, and stock gates, and ranks passing candidates reproducibly.
 2. **7-Category Vietnam Playbooks (`category-playbooks.md`):** Field-tested quality floors, red-flag traps, realistic lifespans, A/B/C/D variant traps, and Vietnam climate/market factors (*nồm* humidity, counterfeit hubs) across 7 core categories.
 3. **1–3★ Review Defect Mining:** Actively pulls low-star reviews (`get_product_reviews` with `filter: "1" | "2" | "3"`) to uncover real-world failure modes (edge delamination, counterfeit seals, short expiry dates) hidden behind inflated 4.9★ averages.
 4. **7-Phase Pipeline + Parallel Subagent Auditing:** Delegates multi-item shopping lists to parallel `shopping-auditor` subagents using a strict structured audit contract.
-5. **Automated QA Suite (`tests/test_roi_calculator.mjs`):** Built-in `node:test` verification covering false-economy TCO reversals, the `< 18/25` Quality-Floor Gate, Out-of-Stock gating, supplement dose normalization, and CLI execution.
+5. **Automated QA Suite (`tests/test_roi_calculator.mjs`):** Built-in `node:test` verification covering false-economy TCO reversals, the `< 18/25` Quality-Floor Gate, Out-of-Stock gating, supplement dose normalization, CLI execution, and the Zero-Guessed-Price Hard Gate (`PRICE_UNVERIFIED`).
 
 ---
 
@@ -25,20 +31,20 @@ Instead of parroting sponsored listings or recommending cheap false-economy junk
 
 ```text
 shopee-smart-buyer/
-├── plugin.json                                           # Antigravity plugin manifest (v3.0.0)
+├── plugin.json                                           # Antigravity plugin manifest (v3.1.0)
 ├── mcp_config.json                                       # Pre-wired @bintangtimurlangit/shopee-mcp (shopee.vn)
 ├── README.md                                             # Documentation & usage guide
-├── CHANGELOG.md                                          # Release history (v1.0.0 -> v3.0.0)
+├── CHANGELOG.md                                          # Release history (v1.0.0 -> v3.1.0)
 ├── LICENSE                                               # MIT License
 ├── assets/
 │   └── logo.svg                                          # Plugin icon
 ├── rules/
-│   └── AGENTS.md                                         # Always-on v3.0 shopping guardrails
+│   └── AGENTS.md                                         # Always-on v3.1 shopping guardrails
 ├── agents/
 │   └── shopping-auditor.md                               # Parallel product, stock, TCO & INCI auditor subagent
 ├── skills/
 │   └── shopee-expert-buyer/
-│       ├── SKILL.md                                      # 7-phase A-to-Z research & scoring workflow (v3.0)
+│       ├── SKILL.md                                      # 7-phase A-to-Z research & scoring workflow (v3.1)
 │       ├── references/
 │       │   ├── scoring-rubric.md                         # 100-pt dual rubric, TCO formulas & anti-counterfeit rules
 │       │   └── category-playbooks.md                     # 7 Vietnam category playbooks (quality floors & traps)
@@ -80,9 +86,10 @@ For multi-item shopping lists, independent items are dispatched in parallel to `
 
 ## Lifetime ROI (TCO) & 100-Point Dual Rubric
 
-Cheap sticker prices often hide **false economies**—products that peel, turn muddy in Vietnam's humidity, underdose active ingredients, or fail within months. Shopee Smart Buyer ranks candidates by **True Lifetime ROI** and enforces two hard gates:
+Cheap sticker prices often hide **false economies**—products that peel, turn muddy in Vietnam's humidity, underdose active ingredients, or fail within months. Shopee Smart Buyer ranks candidates by **True Lifetime ROI** and enforces three hard gates:
 
 ### Hard Disqualification Gates
+- **Zero-Guessed-Price Gate (`priceVerified === false` or `priceSource === "unverified"`):** Automatically disqualified (`PRICE_UNVERIFIED`) with TCO skipped (`Chưa xác thực`) and `roi: 0`. Valid `priceSource` values are `shopee_live_variant`, `shopee_live_search` (emits a `BAIT_OR_MISMATCH` warning), `user_screenshot`, and `unverified`. Never computes ROI or recommends items from guessed/memory prices or price-less search snippets.
 - **Quality-Floor Gate (`Safety / Material / Durability < 18/25`):** Automatically disqualified regardless of how cheap the sticker price is.
 - **Out-of-Stock Gate (`inStock === false`):** Automatically disqualified so you never waste time clicking dead listings.
 

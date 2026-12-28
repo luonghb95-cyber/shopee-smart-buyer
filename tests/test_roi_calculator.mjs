@@ -302,3 +302,107 @@ test("5. CLI execution test: roi_calculator.mjs runs cleanly in --json and Markd
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("6. Zero-Guessed-Price Gate: priceVerified: false or priceSource: 'unverified' auto-disqualifies with PRICE_UNVERIFIED", () => {
+  const candidates = [
+    {
+      id: "guessed-150k-pad",
+      name: "Fantech Agile MP453 (Guessed 150k vs Actual 394k)",
+      variant: "MP453 45x40cm 3mm",
+      mode: "durable",
+      price: 150000,
+      priceVerified: false,
+      expectedGoodMonths: 30,
+      inStock: true,
+      scores: {
+        safetyDurability: 24,
+        efficacy: 15,
+        marketProof: 15,
+        ux: 15,
+        userFit: 15,
+      },
+    },
+    {
+      id: "unverified-source-pad",
+      name: "Unverified Snippet Pad",
+      variant: "45x40cm",
+      mode: "durable",
+      price: 120000,
+      priceSource: "unverified",
+      expectedGoodMonths: 24,
+      inStock: true,
+      scores: {
+        safetyDurability: 23,
+        efficacy: 14,
+        marketProof: 14,
+        ux: 14,
+        userFit: 14,
+      },
+    },
+    {
+      id: "verified-live-pad",
+      name: "Verified Live-Variant Pad",
+      variant: "45x40cm Stitched",
+      mode: "durable",
+      price: 394000,
+      priceVerified: true,
+      priceSource: "shopee_live_variant",
+      expectedGoodMonths: 36,
+      inStock: true,
+      scores: {
+        safetyDurability: 23,
+        efficacy: 14,
+        marketProof: 14,
+        ux: 13,
+        userFit: 13,
+      },
+    },
+    {
+      id: "search-card-pad",
+      name: "Search-Card Priced Pad",
+      variant: "45x40cm",
+      mode: "durable",
+      price: 350000,
+      priceVerified: true,
+      priceSource: "shopee_live_search",
+      expectedGoodMonths: 30,
+      inStock: true,
+      scores: {
+        safetyDurability: 22,
+        efficacy: 13,
+        marketProof: 13,
+        ux: 12,
+        userFit: 12,
+      },
+    },
+  ];
+
+  const result = evaluateCandidates(candidates);
+
+  assert.equal(result.ranked.length, 2);
+  assert.equal(result.summary.topPick.id, "verified-live-pad");
+  assert.equal(result.rejected.length, 2);
+
+  for (const rejectedId of ["guessed-150k-pad", "unverified-source-pad"]) {
+    const rejected = result.rejected.find((c) => c.id === rejectedId);
+    assert.ok(rejected, `Expected ${rejectedId} to be rejected`);
+    assert.equal(rejected.passed, false);
+    assert.equal(rejected.verdict, "Reject");
+    assert.equal(rejected.priceVerified, false);
+    assert.equal(rejected.priceSource, "unverified");
+    assert.equal(rejected.tco.tcoValue, null);
+    assert.equal(rejected.tco.tcoLabel, "Chưa xác thực");
+    assert.equal(rejected.scores.roi, 0);
+    assert.ok(
+      rejected.failureReasons.some((r) => r.startsWith("PRICE_UNVERIFIED")),
+      `Expected PRICE_UNVERIFIED failure reason for ${rejectedId}`
+    );
+  }
+
+  const searchCardCandidate = result.ranked.find((c) => c.id === "search-card-pad");
+  assert.ok(searchCardCandidate, "Expected search-card candidate to pass with warning");
+  assert.ok(
+    searchCardCandidate.warnings.some((w) => w.startsWith("BAIT_OR_MISMATCH")),
+    "Expected BAIT_OR_MISMATCH warning when priceSource is shopee_live_search"
+  );
+});
