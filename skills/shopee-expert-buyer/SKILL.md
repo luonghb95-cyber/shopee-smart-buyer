@@ -1,84 +1,83 @@
 ---
 name: shopee-expert-buyer
-description: End-to-end expert Shopee product researcher and evidence-based auditor. Discovers top-selling products via generic category search, audits prices and cost-per-unit ROI, verifies INCI/material/supplement claims against biomedical and toxicological literature (PubMed, OpenAlex, openFDA), scores finalists on a 100-point objective + subjective rubric, and flags rejected top-sellers. Use whenever the user asks to find, compare, evaluate, or buy products on Shopee.
+description: End-to-end expert Shopee product researcher and evidence-based auditor (v2.0). Discovers top-selling products via generic category search, verifies live stock and exact variants, applies an anti-false-economy Lifetime ROI (TCO) and Quality-Floor algorithm, audits INCI/materials/supplements against scientific literature, scores finalists on a 100-point rubric, and tells the buyer exactly which variant box to click. Use whenever the user asks to find, compare, evaluate, or buy products on Shopee.
 ---
 
-# Shopee Expert Buyer (A-to-Z Evidence-Based Research)
+# Shopee Expert Buyer v2.0 (A-to-Z Evidence-Based Research)
 
-Run a rigorous 6-phase workflow to turn any vague shopping request ("tìm chảo inox", "tìm dầu gội sạch", "mua vitamin D3") into a verified, scored buying decision backed by live Shopee data and scientific evidence.
+Run this 6-phase workflow to turn any shopping request into a verified, in-stock, high-ROI buying decision backed by live Shopee data, material/biomedical science, and exact checkout instructions.
 
-Load `references/scoring-rubric.md` whenever scoring products or auditing INCI/materials/supplements.
+Load `references/scoring-rubric.md` whenever scoring products, calculating Lifetime ROI (TCO), or auditing INCI/materials/supplements.
 
 ---
 
-## Phase 1: Requirement & Constraint Lock
+## Phase 1: Requirement, Budget & Quality-Floor Lock
 Extract from the user's prompt (ask only if critically ambiguous; otherwise state assumptions and proceed):
-- **Product category & goal:** What problem is the product solving?
-- **Hard constraints:** Budget ceiling, skin/health sensitivities (e.g., acne, winter mouth ulcers/SLS-free, EDC-free/testosterone-safe, uncoated cookware), shipping region (e.g., Hanoi/HCM).
-- **Usage context:** Daily frequency, storage conditions (room temp vs fridge), portability.
+- **Product category & goal:** What exact job must the product do?
+- **Hard constraints:** Health/safety rules (e.g., EDC-free/0% Parfum, SLS-free, uncoated Inox 304), environment (e.g., Hanoi humidity, concrete wall vs turf, room-temp storage).
+- **Functional Quality Floor:** Define the **minimum engineering/material standard** below which a product becomes a false economy (breaks, delaminates, irritates, or underperforms early). Never recommend items below this floor, even on a tight budget.
 
 ---
 
 ## Phase 2: Bottom-Up Market Discovery (`top_sales` First)
-**Rule:** Do NOT search only by old or pre-assumed brand names. Discover what is actually selling best on Shopee right now.
+**Rule:** Do NOT search only by pre-assumed brand names. Discover what dominates Shopee right now.
 
 1. Query Shopee using `shopee-smart-buyer-shopee` MCP (`search_products`):
-   - Use **generic category keywords** (e.g., `"bình giữ nhiệt inox 304"`, `"chảo inox 304 không chống dính"`, `"dầu gội không hương liệu"`, `"vitamin d3 k2"`).
-   - Set `sort: "top_sales"`, `minRating: 4`, `limit: 8–10`.
-   - Run a second targeted pass with `officialMallOnly: true` if counterfeit risk is high (supplements, skincare, electronics).
+   - Use **generic category keywords** sorted by `sort: "top_sales"`, `minRating: 4`, `limit: 8–10`.
+   - Run a second pass with `officialMallOnly: true` for high-counterfeit categories (supplements, skincare, branded peripherals).
 2. Capture for every candidate:
-   - Title, exact listing price + voucher price, rating (`⭐`), units sold (`đã bán`), seller location, Mall/Star+ badge, `shopId`, `itemId`, and direct URL.
-3. If `shopee-smart-buyer-shopee` is not yet signed in, guide the user to run `login` once. If `get_product_detail` hits a Shopee anti-bot check, do NOT attempt to bypass it—use official manufacturer specs, INCI decoders, and biomedical search in Phase 4.
+   - Title, exact listing price + voucher price, rating (`⭐`), units sold (`đã bán`), seller location, `shopId`, `itemId`, and direct URL.
 
 ---
 
-## Phase 3: Price, Cost-Per-Unit & Authenticity Audit
-Raw listing prices lie. Normalize every candidate:
-- **Cost per effective unit:**
-  - Liquids/Skincare: `₫ / 100ml` or `₫ / tháng dùng`
-  - Supplements: `₫ / liều hiệu quả/ngày` (e.g., cost per `2000 IU` Vitamin D3, cost per `15mg` elemental Zinc, cost per `5g` Creatine)
-  - Food/Protein: `₫ / 25g Protein`
-  - Durables (cookware, bottles, gear): expected lifespan cost (`₫ / năm`)
-- **Seller Trust Filter:**
-  - Prefer **Shopee Mall / Official Store**, high historical sales (`>= 500–1,000+` for mass items; `>= 100+` for niche medical/specialty), rating `>= 4.8★`, local shipping hub when possible.
-  - Flag suspiciously cheap imported supplements/cosmetics (high counterfeit risk).
+## Phase 3: Live Stock Check, Variant Mapping & Lifetime ROI (TCO) Audit
+**Never recommend an out-of-stock listing or a false-economy cheap trap.**
+
+1. **Stock & Variant Verification:**
+   - For the top 3–5 finalists, call `get_product_variants` (or `get_product_detail`) to confirm:
+     - The listing is active and the **exact target variant is IN STOCK (`in_stock: true`)**.
+     - Exact price of the **target variant** (not the bait-and-switch cheapest mini variant shown on the search card!).
+   - If Shopee's anti-bot CAPTCHA blocks `get_product_variants` / `get_product_detail`, do NOT bypass it—explicitly label stock as *"chưa xác thực tồn kho tự động do CAPTCHA"* and include a backup Mall link + `sortBy=sales` fallback.
+2. **True Lifetime ROI (TCO) Calculation:**
+   - **Durables** (mousepads, pans, bottles, gear):
+     $$\text{TCO/tháng} = \frac{\text{Giá phân loại đạt chuẩn}}{\text{Số tháng dùng còn tốt (trước khi rít / bung / hỏng)}}$$
+     *Example:* A 55k unbranded pad that gets muddy/peels in 4 months costs `13.8k/month` with poor UX; a 150k Fantech Agile MP453 lasting 30 months costs `5k/month` with superior UX -> **the 150k pad has 2.7x better ROI!**
+   - **Consumables / Supplements / Food:**
+     $$\text{Giá/đơn vị hiệu quả} = \frac{\text{Giá phân loại}}{\text{Số liều hiệu quả / Số lần thay / Số tháng dùng}}$$
+     *(e.g., `₫/lần thay feet`, `₫/ngày 2000 IU D3`, `₫/25g protein`, `₫/100ml`).*
+   - **Quality-Floor Gate:** Any item that fails basic durability, material integrity, or safety is **disqualified immediately** regardless of how cheap its sticker price is.
 
 ---
 
 ## Phase 4: Scientific, INCI & Material Verification
-For the top 4–8 candidates, verify **real composition**, never marketing copy:
-
-1. **Cosmetics / Personal Care / Oral Care:**
-   - Retrieve full **INCI list** from official brand site / INCI database / pharmacy listing.
-   - Check against the Red-Flag Toxicology list in `references/scoring-rubric.md` (`Parfum/Fragrance`, `Phthalates`, `Parabens`, `Triclosan`, `Oxybenzone/Octinoxate`, `SLS` for mouth-ulcer-prone users, `Lavender/Tea Tree oil` if endocrine-cautious).
-2. **Supplements / Nutraceuticals / Food:**
-   - Verify **chemical form & bioavailability** (e.g., Zinc Glycinate/Gluconate vs Oxide; Vitamin K2 MK-7 vs MK-4; Creatine Monohydrate Unflavored vs blends; Potassium salt ratio; heavy metal/additive profile).
-   - When claims are uncertain or contested, query biomedical literature (`PubMed`, `OpenAlex`, `Europe PMC`, `openFDA`, or peer-reviewed web sources) to grade clinical evidence (`Grade A: Meta-analysis/RCT` -> `Grade D: Marketing claim only`).
-3. **Cookware / Bottles / Textiles / Gear:**
-   - Verify exact material grade: **SUS304 / SUS316 uncoated** vs coated aluminum (`PFAS/PTFE`); **Borosilicate glass** vs plastic (`BPA/BPS`); **95–100% Cotton** vs "cotton lạnh" (Polyester/Spandex); **PU leather** vs cheap PVC/rubber.
+Verify **real composition and physical specs**, never Shopee banner claims:
+1. **Cosmetics / Personal Care / Oral Care:** Pull full official **INCI** and screen against `references/scoring-rubric.md` (`Parfum/Phthalates`, `Parabens`, `Triclosan`, `Oxybenzone`, `SLS`, `Lavender/Tea Tree`).
+2. **Supplements / Food:** Verify **chemical form & bioavailability** and grade clinical evidence (`PubMed`, `OpenAlex`, `Europe PMC`, `openFDA`).
+3. **Hardware / Peripherals / Cookware / Textiles:** Verify real engineering specs (e.g., `SUS304` uncoated vs `PTFE/PFAS`, `95–100% Cotton` vs `"cotton lạnh"` polyester, hardened virgin `PTFE` rounded dots vs unrounded PVC, `low-profile stitched` humidity-resistant cloth vs cheap glued pad).
 
 ---
 
-## Phase 5: 100-Point Dual Scoring Rubric (Objective + Subjective)
+## Phase 5: 100-Point Dual Scoring Rubric (v2.0 with Quality-Floor Gate)
 Score every finalist explicitly using `references/scoring-rubric.md`:
-
 - **Objective Score (70 pts):**
-  1. `Safety & Composition / INCI / Material Integrity` — **0–25 pts**
-  2. `Scientific Efficacy & Evidence Grade` — **0–15 pts**
-  3. `Price-to-Value (Normalized Cost-per-Unit ROI)` — **0–15 pts**
-  4. `Market Proof & Seller Authenticity (Sales, Rating, Mall)` — **0–15 pts**
+  1. `Safety, Material / INCI Integrity & Durability` — **0–25 pts** *(Hard Gate: MUST score `>= 18/25` to be recommended!)*
+  2. `Scientific Efficacy / Technical Performance` — **0–15 pts**
+  3. `True Lifetime ROI (TCO / Cost-per-Effective-Unit)` — **0–15 pts**
+  4. `Market Proof, Stock & Seller Authenticity` — **0–15 pts**
 - **Subjective Score (30 pts):**
-  5. `Real-World UX & Practicality` (texture, scent, ease of cleaning/use, shelf-stability, shipping speed) — **0–15 pts**
-  6. `User-Fit Score` (alignment with user's budget, climate, lifestyle, constraints) — **0–15 pts**
-
-**Hard Disqualification Rule:** Any product failing a user's **Hard Constraint** (e.g., contains `Parfum` when user requested EDC-free, contains `SLS` when user requested ulcer-safe, has Teflon coating when user requested uncoated Inox) is **automatically moved to Rejected Top-Sellers**, regardless of sales volume.
+  5. `Real-World UX & Practicality` — **0–15 pts**
+  6. `User-Fit Score` — **0–15 pts**
 
 ---
 
-## Phase 6: Structured Decision Output
-Present the verdict concisely and actionably:
-1. **Top Pick (Best Overall)** + **Budget Pick (Best ROI)** with exact score breakdown (`Objective /70` + `Subjective /30` = `Total /100`), live Shopee price, `đã bán`, rating, cost-per-unit, and direct clickable Shopee link.
-2. **Comparison Table** of top 3–5 finalists.
-3. **Scientific & Material Audit Notes** (key INCI/material findings + clinical evidence citations where relevant).
-4. **Rejected Top-Sellers Table** (which popular Shopee items were eliminated and the exact ingredient/material reason why).
-5. **Pre-Checkout Checklist** (variant to pick, fake traps to avoid).
+## Phase 6: Actionable Decision Output (Zero-Guess Checkout)
+Every recommendation MUST include:
+1. **Top Pick (Best Lifetime ROI)** + **Value Alternative** (still clearing the Quality Floor — NO junk picks!), showing:
+   - Score breakdown (`Objective /70` + `Subjective /30` = `Total /100`)
+   - Live stock status (`Còn hàng` / backup link)
+   - Exact variant price + **TCO / Cost-per-Effective-Unit**
+   - Direct clickable Shopee link
+2. **Exact Variant Selection Guide ("Bấm đúng ô phân loại nào"):**
+   - For every multi-variant link, explicitly state **which exact option (size, version, color, pack, thickness) to click** AND **which sibling options in the same listing to AVOID** (with 1-line technical reason).
+3. **Scientific / Material Audit Summary** (why this product beats cheaper/more expensive alternatives).
+4. **Rejected Top-Sellers & False-Economy Traps Table** (popular or ultra-cheap items eliminated + exact reason).

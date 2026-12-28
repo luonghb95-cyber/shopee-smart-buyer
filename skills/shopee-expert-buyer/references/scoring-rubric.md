@@ -1,49 +1,65 @@
-# Scoring Rubric & Scientific Reference Matrix
+# Scoring Rubric, Lifetime ROI (TCO) & Scientific Reference Matrix (v2.0)
 
-## 1. 100-Point Dual Scoring Rubric
+## 1. Anti-False-Economy Lifetime ROI (TCO) Algorithm
+
+Never rank products by raw Shopee listing price. Always evaluate **True Lifetime ROI**:
+
+1. **Quality-Floor Gate (Mandatory Pre-Filter):**
+   - Before scoring ROI, check whether the product clears the category's **minimum durability, safety, and functional floor**.
+   - **Rule:** A product scoring **`< 18/25`** on *Safety, Material Integrity & Durability* is **automatically disqualified** — it can NEVER be recommended as a "Budget Pick".
+   - **False-Economy Trap Examples (Always Reject):**
+     - `30k–80k` unbranded glued mousepads (`2mm` / recycled rubber): delaminate or turn muddy in 3–6 months -> higher yearly TCO than a `140k–160k` stitched humidity-resistant pad lasting 24–36 months.
+     - `10k` unrounded black PVC mouse feet: scratch cloth pads in 2 weeks -> destroys a `150k+` pad.
+     - `40k–130k` coated aluminum frying pans: PTFE coating scratches/leaches within 6–12 months -> higher 5-year TCO and health hazard vs uncoated `180k–330k` Tri-ply Inox 304 lasting 10+ years.
+     - `"Cotton lạnh"` polyester underwear (`150k`): traps scrotal heat despite high sales.
+
+2. **TCO / Normalized Unit Formulas:**
+   - **Durables:** `TCO_monthly = Variant_Price / Expected_Good_Lifespan_Months`
+   - **Consumables:** `Cost_per_Use = Variant_Price / Effective_Uses` (e.g., 40 PTFE dots at 65k, 6 dots/change -> ~6.6 changes -> `~9.8k/change`).
+   - **Supplements:** `Cost_per_Effective_Day = Variant_Price / (Total_Units / Daily_Effective_Units)` (e.g., 2000 IU D3/day, 15mg elemental Zinc/day).
+   - **Bait-and-Switch Guard:** Always use the price of the **exact recommended variant** (verified via `get_product_variants`), NOT the search-card minimum price (which is often a tiny sample or accessory).
+
+---
+
+## 2. 100-Point Dual Scoring Rubric (v2.0)
 
 ### A. Objective Score (70 Points)
 
 | Criterion | Weight | Scoring Anchors |
 | :--- | :---: | :--- |
-| **1. Safety, INCI & Material Integrity** | **25** | `22–25`: Verified clean INCI/material, zero red-flag hazards, transparent labeling.<br>`15–21`: Generally safe, minor non-critical compromise (e.g., trace fragrance in rinse-off).<br>`0–14`: Contains endocrine disruptors, irritants, PFAS/coating, or unverified mystery blend. |
-| **2. Scientific Efficacy & Evidence Grade** | **15** | `13–15`: Backed by Grade A/B RCTs/meta-analyses, effective clinical dose & high-bioavailability form.<br>`8–12`: Plausible mechanism / adequate dose but suboptimal form or Grade C evidence.<br>`0–7`: Under-dosed, proprietary blend, or unsupported marketing hype. |
-| **3. Price-to-Value (Cost-per-Unit ROI)** | **15** | `13–15`: Top-quartile cost/unit in category without sacrificing safety.<br>`8–12`: Fair market price, reasonable ROI.<br>`0–7`: Brand-taxed, overpriced per effective dose/ml/year. |
-| **4. Market Proof & Seller Authenticity** | **15** | `13–15`: Shopee Mall / Official Store or `>= 5k+` sold, `>= 4.8★`, low counterfeit risk.<br>`8–12`: Reputable shop (`500–5k` sold, `>= 4.8★`), check batch/seal on arrival.<br>`0–7`: Low sales, unverified reseller, high fake risk. |
+| **1. Safety, Material / INCI Integrity & Durability** *(Hard Gate: >= 18)* | **25** | `22–25`: Verified clean INCI/material, zero red-flag hazards, proven multi-year durability.<br>`18–21`: Passes Quality Floor with minor non-critical compromise.<br>`0–17`: **AUTO-DISQUALIFY** (contains EDCs/SLS/PFAS, poor durability, high delamination/failure risk). |
+| **2. Scientific Efficacy / Technical Performance** | **15** | `13–15`: Backed by Grade A/B clinical trials or verified engineering specs (e.g., low stick-slip, humidity-resistant weave, bioavailable salt form).<br>`8–12`: Adequate performance with minor limitations.<br>`0–7`: Under-dosed, poor sensor tracking, or unsupported marketing hype. |
+| **3. True Lifetime ROI (TCO / Cost-per-Unit)** | **15** | `13–15`: Top-quartile TCO/month or cost/effective dose among Quality-Floor passers.<br>`8–12`: Fair lifetime cost.<br>`0–7`: Brand-taxed or poor lifespan-to-price ratio. |
+| **4. Market Proof, Live Stock & Seller Authenticity** | **15** | `13–15`: Confirmed **In Stock**, Shopee Mall / Official Store or `>= 5k+` sold, `>= 4.8★`, low fake risk.<br>`8–12`: Reputable shop (`500–5k` sold, `>= 4.8★`) or stock unverified due to anti-bot (backup provided).<br>`0–7`: Out of stock, low sales, or high counterfeit risk. |
 
 ### B. Subjective Score (30 Points)
 
 | Criterion | Weight | Scoring Anchors |
 | :--- | :---: | :--- |
-| **5. Real-World UX & Practicality** | **15** | `13–15`: Great daily usability (non-greasy, easy to clean, room-temp stable, fast local shipping).<br>`8–12`: Minor friction (e.g., needs pan preheating, mild taste, slower shipping).<br>`0–7`: Annoying UX (cold-chain only, leaves white cast, hard to dose). |
-| **6. User-Fit Score** | **15** | `13–15`: Tailored cleanly to user's budget, climate, diet, and lifestyle.<br>`8–12`: Good fit with minor trade-offs.<br>`0–7`: Misaligned with user's daily routine or budget. |
+| **5. Real-World UX & Practicality** | **15** | `13–15`: Great daily usability (non-greasy, quiet, easy to clean, humidity-stable, fast local shipping).<br>`8–12`: Minor friction.<br>`0–7`: Annoying UX (strong rubber VOC odor, sticky in humidity, cold-chain only). |
+| **6. User-Fit Score** | **15** | `13–15`: Matches user's exact budget, climate, lifestyle, and use case.<br>`8–12`: Good fit with minor trade-offs.<br>`0–7`: Misaligned with user's routine. |
 
 ### C. Verdict Tiers
-- **`85–100`**: **Strong Buy** — Best-in-class balance of science, safety, price, and UX.
+- **`85–100`**: **Strong Buy** — Best Lifetime ROI + clears all scientific/material gates.
 - **`75–84`**: **Recommended / Conditional** — Solid buy; note specific trade-offs.
-- **`60–74`**: **Average** — Acceptable only if top picks are out of stock.
-- **`< 60` or Hard Constraint Violation**: **Reject** — Move to *Rejected Top-Sellers* table.
+- **`< 75` or `< 18/25` on Safety/Durability or Out of Stock**: **Reject / Do Not Recommend**.
 
 ---
 
-## 2. Red-Flag INCI & Toxicology Watchlist
+## 3. Mandatory Variant Selection Checklist
+Whenever a Shopee listing contains multiple selectable options (A/B/C/D), always specify:
+1. **Exact Variant to Click:** Model/version + Size/Dimensions + Thickness/Weight + Color/Pack count.
+2. **Sibling Variants to Avoid:** Explicitly name confusing/overpriced/wrong-use variants inside the same link (e.g., `Air`/`Pro` foam skates on cloth pads, `900x400mm` desk mats when user asked for compact mouse pad, `2mm` thin pads, `Lavender/Tea Tree` soap variants, `Daily Moisture` scented wash vs `Soothing Relief` fragrance-free).
 
-| Category | Watchlist Substances | Why Flagged (Biomedical Basis) |
+---
+
+## 4. Red-Flag INCI & Material Watchlist
+
+| Category | Watchlist / Red Flags | Scientific / Engineering Basis |
 | :--- | :--- | :--- |
-| **Endocrine Disruptors (EDCs)** | `Parfum / Fragrance` (often carries undisclosed `DEP/DBP` phthalates), `Parabens` (`Methyl/Propyl/Butylparaben`), `Triclosan`, `Oxybenzone (Benzophenone-3)`, `Octinoxate` | Potential anti-androgenic / weak estrogenic activity in toxicological and epidemiological studies; unnecessary chronic dermal load. |
-| **Essential Oils (Endocrine-Cautious)** | `Lavandula angustifolia` (Lavender), `Melaleuca alternifolia` (Tea Tree) | Case reports & in-vitro assays (NIEHS/Henley et al.) indicate weak estrogenic/anti-androgenic activity in leave-on or frequent exposure. |
-| **Oral Care Irritants** | `Sodium Lauryl Sulfate (SLS)` | Disrupts oral mucosal barrier; RCTs show SLS-free toothpaste reduces recurrence of Recurrent Aphthous Stomatitis (RAS / mouth ulcers). |
-| **Cookware & Food Contact** | `PTFE / Teflon / PFAS` non-stick coatings, `BPA / BPS` plastics, polystyrene foam (`hộp xốp`) | Thermal degradation & chemical leaching into hot/fatty foods; replace with uncoated **Inox 304 (SUS304)** and **Borosilicate glass**. |
-| **Textiles (Male Reproductive Health)** | `"Cotton lạnh"` (usually Polyester/Nylon/Spandex), tight synthetic briefs | Higher scrotal thermal insulation & electrostatic buildup; prefer breathable **95–100% Cotton**. |
-
----
-
-## 3. Supplement Bioavailability & Dosing Quick Reference
-
-| Nutrient | Preferred Form | Avoid / Suboptimal | Practical Effective Dose |
-| :--- | :--- | :--- | :--- |
-| **Vitamin D3 (+ K2)** | Cholecalciferol (`D3`) + `MK-7` (oil-based or taken with fat) | Ergocalciferol (`D2`) | `1,000–2,000 IU/day` (higher if deficient) |
-| **Zinc** | `Zinc Glycinate`, `Zinc Picolinate`, `Zinc Gluconate` | `Zinc Oxide` (low absorption) | `10–15 mg elemental/day` (`<= 40 mg` UL) |
-| **Magnesium** | `Magnesium Glycinate`, `Citrate`, `Malate` | `Magnesium Oxide` (laxative, ~4% absorbed) | `200–400 mg elemental/day` |
-| **Creatine** | `100% Creatine Monohydrate` (Unflavored) | Overpriced HCL / Buffered / Liquid blends | `3–5 g/day` daily |
-| **Electrolyte Salt** | Potassium-enriched low-sodium salt (~25–33% `KCl`) | "Pink Himalayan salt" (still ~98% `NaCl`) | Replace table salt (unless kidney disease) |
+| **Endocrine Disruptors (EDCs)** | `Parfum / Fragrance` (phthalate carrier), `Parabens`, `Triclosan`, `Oxybenzone`, `Octinoxate` | Potential anti-androgenic / weak estrogenic activity; unnecessary chronic dermal load. |
+| **Endocrine-Cautious Essential Oils** | `Lavandula angustifolia` (Lavender), `Melaleuca alternifolia` (Tea Tree) | In-vitro & clinical case evidence of weak estrogenic/anti-androgenic activity. |
+| **Oral Care Irritants** | `Sodium Lauryl Sulfate (SLS)` | Disrupts oral mucosa; RCTs show SLS-free toothpaste reduces recurrent aphthous ulcers. |
+| **Cookware & Food Contact** | `PTFE / Teflon / PFAS` coatings, `BPA / BPS` plastics, polystyrene foam (`hộp xốp`) | Thermal degradation & chemical leaching; use uncoated **SUS304** and **Borosilicate glass**. |
+| **Textiles** | `"Cotton lạnh"` (Polyester/Spandex), tight synthetic briefs | Higher scrotal thermal insulation; prefer **95–100% Cotton**. |
+| **PC Peripherals (Pads & Skates)** | Unbranded glued `2mm` pads, PU leather pads (sensor skip + sweat), unrounded `10k` black PVC skates | High stick-slip (`μ_s >> μ_k`), hygroscopic muddiness in humid climates, edge delamination, and cloth pad abrasion. |

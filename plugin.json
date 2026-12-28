@@ -1,8 +1,8 @@
 {
   "name": "shopee-smart-buyer",
   "displayName": "Shopee Smart Buyer",
-  "version": "1.0.0",
-  "description": "Evidence-based Shopee product research, INCI/material toxicology auditing, price-per-unit ROI analysis, and 100-point objective + subjective scoring.",
+  "version": "2.0.0",
+  "description": "Evidence-based Shopee product research (v2.0): top-sales discovery, live stock & variant verification, anti-false-economy Lifetime ROI (TCO) algorithm with quality-floor gating, INCI/material toxicology auditing, exact variant selection, and 100-point objective + subjective scoring.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Nguyen Thanh Luong",
@@ -11,8 +11,8 @@
   "homepage": "https://github.com/luonghb95-cyber/shopee-smart-buyer",
   "repository": "https://github.com/luonghb95-cyber/shopee-smart-buyer",
   "suggestedPrompts": [
-    "Tìm và chấm điểm top 5 bình giữ nhiệt Inox 304 bán chạy nhất trên Shopee dưới 250k",
-    "Nghiên cứu sữa tắm gội sạch nội tiết (0% Parfum/Paraben/Sulfate) bán chạy trên Shopee và chấm điểm 100",
+    "Tìm và chấm điểm top 5 bình giữ nhiệt Inox 304 bán chạy nhất trên Shopee theo ROI dài hạn",
+    "Nghiên cứu pad chuột gaming và feet chấm PTFE bền 2-3 năm, kiểm tra còn hàng và chỉ rõ chọn phân loại nào",
     "So sánh và đánh giá khoa học các loại Vitamin D3 K2 phổ biến trên Shopee theo chi phí mỗi ngày dùng"
   ]
 }
