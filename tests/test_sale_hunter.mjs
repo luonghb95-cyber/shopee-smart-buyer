@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   calculateNetPrice,
+  checkVoucherEligibility,
   evaluateDeals,
   formatDealReport
 } from "../skills/shopee-sale-hunter/scripts/sale_hunter.mjs";
@@ -139,4 +140,151 @@ test("5. CLI execution on watchlist-template.json in --json and Markdown modes",
   );
   assert.ok(md.includes("# Test Sale Report"));
   assert.ok(md.includes("BUY_NOW"));
+});
+
+test("6. VOUCHER_NOT_STARTED: Future startsAt voucher is NOT subtracted from netPrice and emits warning", () => {
+  const now = "2026-12-28T15:00:00+07:00";
+  const futureVoucher = {
+    type: "percent",
+    value: 20,
+    maxDiscount: 50000,
+    minSpend: 100000,
+    code: "DROP00H",
+    startsAt: "2026-12-29T00:00:00+07:00"
+  };
+
+  const check = checkVoucherEligibility(futureVoucher, {}, now);
+  assert.equal(check.eligible, false);
+  assert.ok(check.reasons.some((r) => r.startsWith("VOUCHER_NOT_STARTED")));
+  assert.ok(check.warnings.some((w) => w.startsWith("VOUCHER_NOT_STARTED")));
+
+  const out = evaluateDeals(
+    {
+      now,
+      platformVoucher: futureVoucher,
+      deals: [
+        {
+          name: "Scheduled Midnight Deal",
+          variant: "Standard",
+          price: 200000,
+          priceVerified: true,
+          priceSource: "shopee_live_variant",
+          baselinePrice: 220000,
+          targetNetPrice: 170000,
+          shippingFee: 0,
+          inStock: true,
+          safetyDurability: 21
+        }
+      ]
+    },
+    { now }
+  );
+
+  const deal = out.all[0];
+  assert.equal(deal.platformVoucherDiscount, 0);
+  assert.equal(deal.netPrice, 200000);
+  assert.ok(deal.warnings.some((w) => w.startsWith("VOUCHER_NOT_STARTED")));
+});
+
+test("7. VOUCHER_ALMOST_GONE & VOUCHER_EXHAUSTED: usedPct 72 applies with warning; usedPct 100 is blocked", () => {
+  const item = {
+    price: 200000,
+    priceVerified: true,
+    priceSource: "shopee_live_variant",
+    shippingFee: 0
+  };
+
+  const almostGoneVoucher = {
+    type: "flat",
+    value: 30000,
+    minSpend: 100000,
+    code: "HOT72",
+    usedPct: 72
+  };
+  const almostGoneCheck = checkVoucherEligibility(almostGoneVoucher, item);
+  assert.equal(almostGoneCheck.eligible, true);
+  assert.ok(almostGoneCheck.warnings.some((w) => w.startsWith("VOUCHER_ALMOST_GONE")));
+
+  const almostGoneCalc = calculateNetPrice(item, { platformVoucher: almostGoneVoucher });
+  assert.equal(almostGoneCalc.platformVoucherDiscount, 30000);
+  assert.equal(almostGoneCalc.netPrice, 170000);
+  assert.ok(almostGoneCalc.voucherWarnings.some((w) => w.startsWith("VOUCHER_ALMOST_GONE")));
+
+  const exhaustedVoucher = {
+    type: "flat",
+    value: 30000,
+    minSpend: 100000,
+    code: "GONE100",
+    usedPct: 100
+  };
+  const exhaustedCheck = checkVoucherEligibility(exhaustedVoucher, item);
+  assert.equal(exhaustedCheck.eligible, false);
+  assert.ok(exhaustedCheck.reasons.some((r) => r.startsWith("VOUCHER_EXHAUSTED")));
+
+  const exhaustedCalc = calculateNetPrice(item, { platformVoucher: exhaustedVoucher });
+  assert.equal(exhaustedCalc.platformVoucherDiscount, 0);
+  assert.equal(exhaustedCalc.netPrice, 200000);
+  assert.ok(exhaustedCalc.voucherWarnings.some((w) => w.startsWith("VOUCHER_EXHAUSTED")));
+});
+
+test("8. Channel / Tag Enforcement: live voucher blocked without hasLiveTag: true, applies cleanly with hasLiveTag: true", () => {
+  const liveVoucher = {
+    type: "percent",
+    value: 20,
+    maxDiscount: 50000,
+    minSpend: 100000,
+    channel: "live",
+    code: "LIVE20"
+  };
+
+  // Missing hasLiveTag (undefined)
+  const missingTagCheck = checkVoucherEligibility(liveVoucher, {});
+  assert.equal(missingTagCheck.eligible, false);
+  assert.ok(missingTagCheck.reasons.some((r) => r.startsWith("ACTION_ADD_FROM_LIVE")));
+
+  // Explicit hasLiveTag: false
+  const blockedOut = evaluateDeals({
+    platformVoucher: liveVoucher,
+    deals: [
+      {
+        name: "Shopee Live Deal",
+        variant: "Black",
+        price: 200000,
+        priceVerified: true,
+        priceSource: "shopee_live_variant",
+        shippingFee: 0,
+        hasLiveTag: false,
+        inStock: true,
+        safetyDurability: 22
+      }
+    ]
+  });
+  assert.equal(blockedOut.all[0].platformVoucherDiscount, 0);
+  assert.equal(blockedOut.all[0].netPrice, 200000);
+  assert.ok(blockedOut.all[0].warnings.some((w) => w.startsWith("ACTION_ADD_FROM_LIVE")));
+
+  // With hasLiveTag: true
+  const validCheck = checkVoucherEligibility(liveVoucher, { hasLiveTag: true });
+  assert.equal(validCheck.eligible, true);
+  assert.equal(validCheck.reasons.length, 0);
+
+  const appliedOut = evaluateDeals({
+    platformVoucher: liveVoucher,
+    deals: [
+      {
+        name: "Shopee Live Deal",
+        variant: "Black",
+        price: 200000,
+        priceVerified: true,
+        priceSource: "shopee_live_variant",
+        shippingFee: 0,
+        hasLiveTag: true,
+        inStock: true,
+        safetyDurability: 22
+      }
+    ]
+  });
+  assert.equal(appliedOut.all[0].platformVoucherDiscount, 40000);
+  assert.equal(appliedOut.all[0].netPrice, 160000);
+  assert.ok(!appliedOut.all[0].warnings.some((w) => w.startsWith("ACTION_ADD_FROM_LIVE")));
 });

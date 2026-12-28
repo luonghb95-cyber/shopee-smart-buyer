@@ -1,8 +1,8 @@
 {
   "name": "shopee-smart-buyer",
   "displayName": "Shopee Smart Buyer",
-  "version": "4.0.0",
-  "description": "Evidence-based Shopee product research & Auto Săn Sale engine (v4.0): top-sales discovery, Zero-Guessed-Price & live stock/variant verification, Lifetime ROI (TCO) with >=18/25 Quality-Floor Gate, 1-3★ review defect mining, scientific INCI/material auditing, Flash Sale & voucher/coins stacking, fake-sale detection, and Zero-Guess Checkout.",
+  "version": "4.1.0",
+  "description": "Evidence-based Shopee product research & Auto Săn Sale engine (v4.1): top-sales discovery, Zero-Guessed-Price & live stock/variant verification, Lifetime ROI (TCO) with >=18/25 Quality-Floor Gate, 1-3★ review defect mining, scientific INCI/material auditing, Flash Sale & real Shopee VN voucher lifecycle/channel stacking, fake-sale detection, and Zero-Guess Checkout.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Nguyen Thanh Luong",

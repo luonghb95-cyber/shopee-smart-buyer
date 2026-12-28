@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Shopee Smart Buyer v4.0 — Auto Săn Sale & Voucher Stacking Engine
+ * Shopee Smart Buyer v4.1 — Auto Săn Sale & Voucher Stacking Engine
  * Zero-dependency Node.js ESM CLI & library.
  *
  * Computes true net checkout price after Shop Voucher, Platform Voucher,
- * Freeship Voucher, and Shopee Coins (Xu), detects Fake Sales ("Sale ảo"),
+ * Freeship Voucher, and Shopee Coins (Xu), enforces real Shopee VN voucher
+ * lifecycle & channel/tag eligibility, detects Fake Sales ("Sale ảo"),
  * and enforces v3.1 Hard Gates (priceVerified, inStock, safetyDurability >= 18).
  */
 
@@ -29,6 +30,82 @@ function roundVnd(n) {
 export function formatVnd(n) {
   if (n === null || n === undefined || Number.isNaN(Number(n))) return "Chưa xác thực";
   return `${roundVnd(n).toLocaleString("en-US")}₫`;
+}
+
+function resolveNow(now) {
+  if (now instanceof Date) {
+    return Number.isNaN(now.getTime()) ? new Date() : now;
+  }
+  if (now !== undefined && now !== null && now !== "") {
+    const parsed = new Date(now);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return new Date();
+}
+
+/**
+ * Check real Shopee VN voucher lifecycle & channel eligibility.
+ * Supports optional voucher fields:
+ * - channel: "all" | "xtra" | "mall" | "live" | "video"
+ * - startsAt: ISO string
+ * - expiresAt: ISO string
+ * - usedPct: 0-100
+ * Supports optional item fields:
+ * - hasLiveTag, hasVideoTag, isVoucherXtra, isMall
+ */
+export function checkVoucherEligibility(voucher, item = {}, now = new Date()) {
+  if (!voucher) {
+    return { eligible: false, reasons: [], warnings: [] };
+  }
+
+  const nowDate = resolveNow(now);
+  const reasons = [];
+  const warnings = [];
+  const label = voucher.code ? ` (${voucher.code})` : "";
+
+  if (voucher.startsAt !== undefined && voucher.startsAt !== null && voucher.startsAt !== "") {
+    const startDate = new Date(voucher.startsAt);
+    if (!Number.isNaN(startDate.getTime()) && startDate > nowDate) {
+      const msg = `VOUCHER_NOT_STARTED: Voucher${label} starts at ${voucher.startsAt} — wait for scheduled drop (e.g. 00:00) before applying`;
+      reasons.push(msg);
+      warnings.push(msg);
+    }
+  }
+
+  if (voucher.expiresAt !== undefined && voucher.expiresAt !== null && voucher.expiresAt !== "") {
+    const expireDate = new Date(voucher.expiresAt);
+    if (!Number.isNaN(expireDate.getTime()) && expireDate < nowDate) {
+      reasons.push(`VOUCHER_EXPIRED: Voucher${label} expired at ${voucher.expiresAt}`);
+    }
+  }
+
+  if (voucher.usedPct !== undefined && voucher.usedPct !== null && !Number.isNaN(Number(voucher.usedPct))) {
+    const usedPct = Number(voucher.usedPct);
+    if (usedPct >= 100) {
+      reasons.push(`VOUCHER_EXHAUSTED: Voucher${label} is 100% used (hết lượt)`);
+    } else if (usedPct >= 70 && usedPct < 100) {
+      warnings.push(
+        `VOUCHER_ALMOST_GONE: Voucher${label} is ${usedPct}% used — high risk of selling out at peak hours`
+      );
+    }
+  }
+
+  const channel = typeof voucher.channel === "string" ? voucher.channel.toLowerCase() : "all";
+  if (channel === "live" && item?.hasLiveTag !== true) {
+    reasons.push("ACTION_ADD_FROM_LIVE: Must add item via Shopee Live basket to apply this voucher");
+  } else if (channel === "video" && item?.hasVideoTag !== true) {
+    reasons.push("ACTION_ADD_FROM_VIDEO: Must add item via Shopee Video cart tag to apply this voucher");
+  } else if (channel === "xtra" && item?.isVoucherXtra === false) {
+    reasons.push("VOUCHER_CHANNEL_MISMATCH: Shop is not enrolled in Voucher Xtra");
+  } else if (channel === "mall" && item?.isMall === false) {
+    reasons.push("VOUCHER_CHANNEL_MISMATCH: Voucher applies to Shopee Mall only");
+  }
+
+  return {
+    eligible: reasons.length === 0,
+    reasons,
+    warnings
+  };
 }
 
 /**
@@ -71,10 +148,13 @@ export function calculateNetPrice(item, globalContext = {}) {
       shippingFee: Number(item.shippingFee ?? 0),
       netPrice: null,
       totalSavings: 0,
-      realDiscountVsBaselinePct: null
+      realDiscountVsBaselinePct: null,
+      voucherChecks: null,
+      voucherWarnings: []
     };
   }
 
+  const now = resolveNow(globalContext.now ?? item.now);
   const basePrice = roundVnd(item.price);
   const shippingFee = roundVnd(item.shippingFee ?? 0);
 
@@ -82,14 +162,37 @@ export function calculateNetPrice(item, globalContext = {}) {
   const platformVoucher = item.platformVoucher ?? globalContext.platformVoucher ?? null;
   const freeshipVoucher = item.freeshipVoucher ?? globalContext.freeshipVoucher ?? null;
 
-  const shopVoucherDiscount = computeVoucherDiscount(basePrice, shopVoucher);
+  const shopCheck = shopVoucher
+    ? checkVoucherEligibility(shopVoucher, item, now)
+    : { eligible: false, reasons: [], warnings: [] };
+  const platformCheck = platformVoucher
+    ? checkVoucherEligibility(platformVoucher, item, now)
+    : { eligible: false, reasons: [], warnings: [] };
+  const freeshipCheck = freeshipVoucher
+    ? checkVoucherEligibility(freeshipVoucher, item, now)
+    : { eligible: false, reasons: [], warnings: [] };
+
+  const voucherWarnings = [];
+  for (const check of [shopCheck, platformCheck, freeshipCheck]) {
+    for (const msg of [...check.reasons, ...check.warnings]) {
+      if (!voucherWarnings.includes(msg)) {
+        voucherWarnings.push(msg);
+      }
+    }
+  }
+
+  const shopVoucherDiscount = shopCheck.eligible ? computeVoucherDiscount(basePrice, shopVoucher) : 0;
   const afterShop = Math.max(0, basePrice - shopVoucherDiscount);
 
-  const platformVoucherDiscount = computeVoucherDiscount(afterShop, platformVoucher);
+  const platformVoucherDiscount = platformCheck.eligible
+    ? computeVoucherDiscount(afterShop, platformVoucher)
+    : 0;
   const afterPlatform = Math.max(0, afterShop - platformVoucherDiscount);
 
   const freeshipDiscount =
-    shippingFee > 0 ? Math.min(shippingFee, computeVoucherDiscount(basePrice, freeshipVoucher)) : 0;
+    shippingFee > 0 && freeshipCheck.eligible
+      ? Math.min(shippingFee, computeVoucherDiscount(basePrice, freeshipVoucher))
+      : 0;
   const netShipping = Math.max(0, shippingFee - freeshipDiscount);
 
   // Shopee Vietnam typically allows redeeming Coins up to 25% of order subtotal (or explicit cap)
@@ -115,7 +218,13 @@ export function calculateNetPrice(item, globalContext = {}) {
     shippingFee,
     netPrice,
     totalSavings,
-    realDiscountVsBaselinePct
+    realDiscountVsBaselinePct,
+    voucherChecks: {
+      shop: shopCheck,
+      platform: platformCheck,
+      freeship: freeshipCheck
+    },
+    voucherWarnings
   };
 }
 
@@ -149,6 +258,12 @@ export function evaluateDeals(input, options = {}) {
 
     if (calc.priceSource === "shopee_live_search") {
       warnings.push("BAIT_OR_MISMATCH: Price from search card; verify exact variant price before checkout");
+    }
+
+    for (const vw of calc.voucherWarnings ?? []) {
+      if (!warnings.includes(vw)) {
+        warnings.push(vw);
+      }
     }
 
     // Fake Sale ("Sale ảo") detection
@@ -267,10 +382,23 @@ export function formatDealReport(result, options = {}) {
   if (result.watch.length > 0) {
     lines.push("## Đang Theo Dõi Chờ Flash Sale (`WATCH`)");
     lines.push("");
-    lines.push("| Sản phẩm & Phân loại | Giá cuối (Net) | Giá mục tiêu | Trạng thái |");
-    lines.push("| :--- | :---: | :---: | :---: |");
+    lines.push("| Sản phẩm & Phân loại | Giá cuối (Net) | Giá mục tiêu | Trạng thái | Cảnh báo Voucher |");
+    lines.push("| :--- | :---: | :---: | :---: | :--- |");
     for (const d of result.watch) {
-      lines.push(`| ${d.name} (\`${d.variant}\`) | ${formatVnd(d.netPrice)} | ${formatVnd(d.targetNetPrice)} | ${d.action} |`);
+      const warnText = d.warnings.length > 0 ? d.warnings.join("; ") : "—";
+      lines.push(
+        `| ${d.name} (\`${d.variant}\`) | ${formatVnd(d.netPrice)} | ${formatVnd(d.targetNetPrice)} | ${d.action} | ${warnText} |`
+      );
+    }
+    lines.push("");
+  }
+
+  const activeVoucherWarnings = [...result.buyNow, ...result.watch].filter((d) => d.warnings.length > 0);
+  if (activeVoucherWarnings.length > 0) {
+    lines.push("## Lưu Ý Voucher & Điều Kiện Áp Mã (`VOUCHER_WARNINGS`)");
+    lines.push("");
+    for (const d of activeVoucherWarnings) {
+      lines.push(`- **${d.name}** (\`${d.variant}\`): ${d.warnings.join("; ")}`);
     }
     lines.push("");
   }
@@ -303,6 +431,7 @@ if (isMain) {
   const args = process.argv.slice(2);
   let jsonOut = false;
   let title = undefined;
+  let now = undefined;
   let filePath = undefined;
 
   for (let i = 0; i < args.length; i++) {
@@ -310,6 +439,8 @@ if (isMain) {
       jsonOut = true;
     } else if (args[i] === "--title" && args[i + 1]) {
       title = args[++i];
+    } else if (args[i] === "--now" && args[i + 1]) {
+      now = args[++i];
     } else if (!args[i].startsWith("--")) {
       filePath = args[i];
     }
@@ -317,7 +448,7 @@ if (isMain) {
 
   try {
     const data = readInput(filePath);
-    const result = evaluateDeals(data);
+    const result = evaluateDeals(data, now ? { now } : {});
     if (jsonOut) {
       console.log(JSON.stringify(result, null, 2));
     } else {

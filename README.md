@@ -1,17 +1,26 @@
-# Shopee Smart Buyer v4.0 — Antigravity Plugin
+# Shopee Smart Buyer v4.1 — Antigravity Plugin
 
-[![Version](https://img.shields.io/badge/version-4.0.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.1.0-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/Shopee-shopee.vn-ee4d2d.svg)](https://shopee.vn)
 
 An evidence-based, open-source shopping research & **Auto Săn Sale** plugin for **Google Antigravity** (and MCP-compatible AI agents) that turns your AI assistant into a rigorous product auditor and deal hunter for **Shopee Vietnam (`shopee.vn`)**.
 
-Instead of parroting sponsored listings, chasing fake "50% off" traps, or recommending cheap false-economy junk, **Shopee Smart Buyer v4.0** combines live Shopee MCP data, a strict **Zero-Guessed-Price Hard Gate**, 1–3★ defect mining, scientific INCI/material verification, 7 Vietnam-specific category playbooks, a deterministic **Lifetime ROI (TCO)** calculator, and a deterministic **Auto Săn Sale & Voucher Stacking** engine.
+Instead of parroting sponsored listings, chasing fake "50% off" traps, or recommending cheap false-economy junk, **Shopee Smart Buyer v4.1** combines live Shopee MCP data, a strict **Zero-Guessed-Price Hard Gate**, 1–3★ defect mining, scientific INCI/material verification, 7 Vietnam-specific category playbooks, a deterministic **Lifetime ROI (TCO)** calculator, and a deterministic **Auto Săn Sale & Real Shopee VN Voucher Lifecycle/Channel** engine.
 
 ---
 
-## What's New in v4.0 — Auto Săn Sale Engine
+## What's New in v4.1 — Real Shopee VN Voucher Lifecycle & Channel Mechanics
+
+1. **Definitive Shopee VN Sale Mechanics Reference (`skills/shopee-sale-hunter/references/shopee-vn-sale-mechanics.md`):** Encodes the real 4-layer Shopee Vietnam stacking order (Shop -> 1-of-5 mutually exclusive Platform voucher -> 1 Freeship -> Shopee Coins `Xu` + Payment promo), Live/Video cart-tag attachment workflow, voucher error decoding (`Chưa bắt đầu`, `Hết lượt`, `Không hợp lệ`), order-splitting vs bundling math, and UTC+7 sale calendar/restock windows.
+2. **Deterministic Voucher Lifecycle & Channel Enforcement (`checkVoucherEligibility` in `sale_hunter.mjs`):** Validates `startsAt`, `expiresAt`, `usedPct`, and `channel` (`all | xtra | mall | live | video`) against item tags (`hasLiveTag`, `hasVideoTag`, `isVoucherXtra`, `isMall`) with deterministic `--now` / `options.now` support:
+   - Blocks future (`VOUCHER_NOT_STARTED`), expired (`VOUCHER_EXPIRED`), and depleted (`VOUCHER_EXHAUSTED`, `usedPct >= 100`) vouchers from inflating current net-price savings.
+   - Flags fast-draining vouchers (`70 <= usedPct < 100`) with `VOUCHER_ALMOST_GONE`.
+   - Enforces channel prerequisites (`ACTION_ADD_FROM_LIVE`, `ACTION_ADD_FROM_VIDEO`, `VOUCHER_CHANNEL_MISMATCH` for Xtra/Mall) and compares **Buy Now vs Wait for `00:00` Scheduled Voucher**.
+3. **Expanded Automated QA Suite (`tests/test_sale_hunter.mjs`):** Added tests #6–#8 covering `VOUCHER_NOT_STARTED`, `VOUCHER_ALMOST_GONE` / `VOUCHER_EXHAUSTED`, and Live channel/tag enforcement (14 total tests across `tests/`).
+
+## What Was Added in v4.0 — Auto Săn Sale Engine
 
 1. **Dedicated Deal Hunter Skill & Subagent (`skills/shopee-sale-hunter/SKILL.md`, `agents/sale-hunter.md`):** Sweeps live Flash Sales (`get_flash_sale`), claimed vouchers (`get_my_vouchers`), Shopee Coins (`get_coins`), and cart items (`get_cart`), and supports scheduled watchlist monitoring before Shopee VN peak sale windows (`00:00`, `09:00`, `12:00`, `15:00`, `18:00`, `21:00`, `15th`, `25th`).
 2. **Deterministic Voucher Stacking & Fake-Sale Detector (`skills/shopee-sale-hunter/scripts/sale_hunter.mjs`):** Calculates exact final Net Price after stacking Shop Voucher + Platform Voucher (% cap & `minSpend`) + Freeship + Shopee Coins (`Xu`), catches inflated-MSRP **"Sale ảo" (`FAKE_SALE_TRAP`)** against normal `baselinePrice`, and triggers `BUY_NOW` only when net price hits `targetNetPrice` AND clears the `>= 18/25` Quality Floor.
@@ -38,18 +47,18 @@ Instead of parroting sponsored listings, chasing fake "50% off" traps, or recomm
 
 ```text
 shopee-smart-buyer/
-├── plugin.json                                           # Antigravity plugin manifest (v4.0.0)
+├── plugin.json                                           # Antigravity plugin manifest (v4.1.0)
 ├── mcp_config.json                                       # Pre-wired @bintangtimurlangit/shopee-mcp (shopee.vn)
 ├── README.md                                             # Documentation & usage guide
-├── CHANGELOG.md                                          # Release history (v1.0.0 -> v4.0.0)
+├── CHANGELOG.md                                          # Release history (v1.0.0 -> v4.1.0)
 ├── LICENSE                                               # MIT License
 ├── assets/
 │   └── logo.svg                                          # Plugin icon
 ├── rules/
-│   └── AGENTS.md                                         # Always-on v4.0 shopping & sale-hunting guardrails
+│   └── AGENTS.md                                         # Always-on v4.0+ shopping & sale-hunting guardrails
 ├── agents/
 │   ├── shopping-auditor.md                               # Parallel product, stock, TCO & INCI auditor subagent
-│   └── sale-hunter.md                                    # Flash Sale, voucher-stacking & fake-sale detector subagent
+│   └── sale-hunter.md                                    # Flash Sale, voucher-stacking & lifecycle auditor subagent
 ├── skills/
 │   ├── shopee-expert-buyer/
 │   │   ├── SKILL.md                                      # 7-phase A-to-Z research & scoring workflow
@@ -59,14 +68,15 @@ shopee-smart-buyer/
 │   │   └── scripts/
 │   │       └── roi_calculator.mjs                        # Zero-dependency deterministic TCO & scoring CLI
 │   └── shopee-sale-hunter/
-│       ├── SKILL.md                                      # Auto Săn Sale & scheduled watchlist workflow (v4.0)
+│       ├── SKILL.md                                      # Auto Săn Sale & scheduled watchlist workflow (v4.1)
 │       ├── references/
+│       │   ├── shopee-vn-sale-mechanics.md               # Real Shopee VN 4-layer stacking, tags, errors & calendar
 │       │   └── watchlist-template.json                   # Watchlist & voucher stacking JSON template
 │       └── scripts/
-│           └── sale_hunter.mjs                           # Zero-dependency net-price & fake-sale detector CLI
+│           └── sale_hunter.mjs                           # Zero-dependency net-price, voucher lifecycle & fake-sale CLI
 └── tests/
     ├── test_roi_calculator.mjs                           # 6 unit & CLI tests for TCO/ROI & Hard Gates
-    └── test_sale_hunter.mjs                              # 5 unit & CLI tests for Auto Săn Sale & Voucher Stacking
+    └── test_sale_hunter.mjs                              # 8 unit & CLI tests for Auto Săn Sale & Voucher Lifecycle
 ```
 
 ---
@@ -216,7 +226,7 @@ Shopee Vietnam uses aggressive anti-bot protection. This plugin **never** attemp
 ## Running Tests
 
 ```bash
-node --test tests/test_roi_calculator.mjs
+node --test tests/test_roi_calculator.mjs tests/test_sale_hunter.mjs
 ```
 
 ---

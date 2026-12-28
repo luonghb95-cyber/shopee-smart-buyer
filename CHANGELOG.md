@@ -5,6 +5,20 @@ All notable changes to **Shopee Smart Buyer** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-12-28
+
+### Added
+- **Shopee Vietnam Sale Mechanics Reference (`skills/shopee-sale-hunter/references/shopee-vn-sale-mechanics.md`):** Practical engineering guide covering the 4-layer Shopee VN stacking model, channel eligibility & Live/Video cart-tag workflow, voucher lifecycle error decoding (`Chưa bắt đầu`, `Hết lượt`, `Không hợp lệ`, `M01/M02/D07`), order-splitting vs order-bundling math, Shopee VN sale calendar & UTC+7 restock windows, and anti-fake-sale pre-drop cart prep.
+- **Voucher Lifecycle & Channel/Tag Enforcement (`skills/shopee-sale-hunter/scripts/sale_hunter.mjs`):** Exported `checkVoucherEligibility(voucher, item, now)` supporting optional voucher fields (`channel`, `startsAt`, `expiresAt`, `usedPct`), item tags (`hasLiveTag`, `hasVideoTag`, `isVoucherXtra`, `isMall`), and deterministic `now` override (`options.now` / CLI `--now`):
+  - Blocks future vouchers (`VOUCHER_NOT_STARTED`), expired vouchers (`VOUCHER_EXPIRED`), and 100%-claimed vouchers (`VOUCHER_EXHAUSTED`) from being subtracted from current `netPrice`.
+  - Warns on high-depletion vouchers (`usedPct >= 70 && usedPct < 100` -> `VOUCHER_ALMOST_GONE`).
+  - Enforces channel/tag prerequisites (`ACTION_ADD_FROM_LIVE`, `ACTION_ADD_FROM_VIDEO`, `VOUCHER_CHANNEL_MISMATCH` for Xtra/Mall) and propagates warnings into `evaluateDeals` and `formatDealReport`.
+- **Voucher Lifecycle & Channel Unit Tests (`tests/test_sale_hunter.mjs`):** Added tests #6 (`VOUCHER_NOT_STARTED`), #7 (`VOUCHER_ALMOST_GONE` & `VOUCHER_EXHAUSTED`), and #8 (`Channel / Tag Enforcement` for `channel: "live"` + `hasLiveTag`), bringing total automated tests to 14.
+
+### Changed
+- **Sale Hunter Skill & Subagent (`skills/shopee-sale-hunter/SKILL.md`, `agents/sale-hunter.md`):** Require loading `references/shopee-vn-sale-mechanics.md`, verifying `startsAt` / `usedPct` / channel tags before promising voucher savings, and explicitly comparing **Buy Now vs Wait for 00:00 Scheduled Voucher**.
+- **Manifest & Documentation (`plugin.json`, `README.md`):** Bumped plugin version to `4.1.0` and documented `shopee-vn-sale-mechanics.md` and voucher lifecycle/channel validation.
+
 ## [4.0.0] - 2026-12-28
 
 ### Added
