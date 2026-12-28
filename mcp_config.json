@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "shopee-smart-buyer-shopee": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@bintangtimurlangit/shopee-mcp"
+      ],
+      "env": {
+        "SHOPEE_DOMAIN": "shopee.vn"
+      }
+    }
+  }
+}
