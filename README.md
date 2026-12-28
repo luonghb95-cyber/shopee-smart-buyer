@@ -1,17 +1,24 @@
-# Shopee Smart Buyer v3.1 — Antigravity Plugin
+# Shopee Smart Buyer v4.0 — Antigravity Plugin
 
-[![Version](https://img.shields.io/badge/version-3.1.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.0.0-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/Shopee-shopee.vn-ee4d2d.svg)](https://shopee.vn)
 
-An evidence-based, open-source shopping research plugin for **Google Antigravity** (and MCP-compatible AI agents) that turns your AI assistant into a rigorous product auditor for **Shopee Vietnam (`shopee.vn`)**.
+An evidence-based, open-source shopping research & **Auto Săn Sale** plugin for **Google Antigravity** (and MCP-compatible AI agents) that turns your AI assistant into a rigorous product auditor and deal hunter for **Shopee Vietnam (`shopee.vn`)**.
 
-Instead of parroting sponsored listings or recommending cheap false-economy junk, **Shopee Smart Buyer v3.1** combines live Shopee MCP data, a strict **Zero-Guessed-Price Hard Gate**, 1–3★ defect mining, scientific INCI/material verification, 7 Vietnam-specific category playbooks, and a deterministic **Lifetime ROI (Total Cost of Ownership)** calculator.
+Instead of parroting sponsored listings, chasing fake "50% off" traps, or recommending cheap false-economy junk, **Shopee Smart Buyer v4.0** combines live Shopee MCP data, a strict **Zero-Guessed-Price Hard Gate**, 1–3★ defect mining, scientific INCI/material verification, 7 Vietnam-specific category playbooks, a deterministic **Lifetime ROI (TCO)** calculator, and a deterministic **Auto Săn Sale & Voucher Stacking** engine.
 
 ---
 
-## What's New in v3.1
+## What's New in v4.0 — Auto Săn Sale Engine
+
+1. **Dedicated Deal Hunter Skill & Subagent (`skills/shopee-sale-hunter/SKILL.md`, `agents/sale-hunter.md`):** Sweeps live Flash Sales (`get_flash_sale`), claimed vouchers (`get_my_vouchers`), Shopee Coins (`get_coins`), and cart items (`get_cart`), and supports scheduled watchlist monitoring before Shopee VN peak sale windows (`00:00`, `09:00`, `12:00`, `15:00`, `18:00`, `21:00`, `15th`, `25th`).
+2. **Deterministic Voucher Stacking & Fake-Sale Detector (`skills/shopee-sale-hunter/scripts/sale_hunter.mjs`):** Calculates exact final Net Price after stacking Shop Voucher + Platform Voucher (% cap & `minSpend`) + Freeship + Shopee Coins (`Xu`), catches inflated-MSRP **"Sale ảo" (`FAKE_SALE_TRAP`)** against normal `baselinePrice`, and triggers `BUY_NOW` only when net price hits `targetNetPrice` AND clears the `>= 18/25` Quality Floor.
+3. **Zero Auto-Payment Safety Boundary:** Never places orders or triggers payment automatically—stops cleanly at `add_to_cart` (with user consent) and a step-by-step voucher-ticking checklist.
+4. **Automated Deal-Hunter Test Suite (`tests/test_sale_hunter.mjs`):** 5 additional `node:test` cases (11 total tests across `tests/`).
+
+## What Was Added in v3.1
 
 1. **Zero-Guessed-Price Hard Gate (`PRICE_UNVERIFIED`):** `roi_calculator.mjs` now validates `priceVerified` and `priceSource` (`shopee_live_variant`, `shopee_live_search`, `user_screenshot`, `unverified`). Any candidate with `priceVerified: false` or `priceSource: "unverified"` skips TCO calculation (`tcoLabel: "Chưa xác thực"`, `roi: 0`) and is auto-disqualified — eliminating hallucinated or memory-based price recommendations.
 2. **Search-Card Price Warning (`BAIT_OR_MISMATCH`):** Candidates priced only from `shopee_live_search` cards trigger an explicit warning to verify the exact target variant via `get_product_variants` before checkout.
@@ -31,27 +38,35 @@ Instead of parroting sponsored listings or recommending cheap false-economy junk
 
 ```text
 shopee-smart-buyer/
-├── plugin.json                                           # Antigravity plugin manifest (v3.1.0)
+├── plugin.json                                           # Antigravity plugin manifest (v4.0.0)
 ├── mcp_config.json                                       # Pre-wired @bintangtimurlangit/shopee-mcp (shopee.vn)
 ├── README.md                                             # Documentation & usage guide
-├── CHANGELOG.md                                          # Release history (v1.0.0 -> v3.1.0)
+├── CHANGELOG.md                                          # Release history (v1.0.0 -> v4.0.0)
 ├── LICENSE                                               # MIT License
 ├── assets/
 │   └── logo.svg                                          # Plugin icon
 ├── rules/
-│   └── AGENTS.md                                         # Always-on v3.1 shopping guardrails
+│   └── AGENTS.md                                         # Always-on v4.0 shopping & sale-hunting guardrails
 ├── agents/
-│   └── shopping-auditor.md                               # Parallel product, stock, TCO & INCI auditor subagent
+│   ├── shopping-auditor.md                               # Parallel product, stock, TCO & INCI auditor subagent
+│   └── sale-hunter.md                                    # Flash Sale, voucher-stacking & fake-sale detector subagent
 ├── skills/
-│   └── shopee-expert-buyer/
-│       ├── SKILL.md                                      # 7-phase A-to-Z research & scoring workflow (v3.1)
+│   ├── shopee-expert-buyer/
+│   │   ├── SKILL.md                                      # 7-phase A-to-Z research & scoring workflow
+│   │   ├── references/
+│   │   │   ├── scoring-rubric.md                         # 100-pt dual rubric, TCO formulas & anti-counterfeit rules
+│   │   │   └── category-playbooks.md                     # 7 Vietnam category playbooks (quality floors & traps)
+│   │   └── scripts/
+│   │       └── roi_calculator.mjs                        # Zero-dependency deterministic TCO & scoring CLI
+│   └── shopee-sale-hunter/
+│       ├── SKILL.md                                      # Auto Săn Sale & scheduled watchlist workflow (v4.0)
 │       ├── references/
-│       │   ├── scoring-rubric.md                         # 100-pt dual rubric, TCO formulas & anti-counterfeit rules
-│       │   └── category-playbooks.md                     # 7 Vietnam category playbooks (quality floors & traps)
+│       │   └── watchlist-template.json                   # Watchlist & voucher stacking JSON template
 │       └── scripts/
-│           └── roi_calculator.mjs                        # Zero-dependency deterministic TCO & scoring CLI
+│           └── sale_hunter.mjs                           # Zero-dependency net-price & fake-sale detector CLI
 └── tests/
-    └── test_roi_calculator.mjs                           # Automated unit & CLI test suite (node:test)
+    ├── test_roi_calculator.mjs                           # 6 unit & CLI tests for TCO/ROI & Hard Gates
+    └── test_sale_hunter.mjs                              # 5 unit & CLI tests for Auto Săn Sale & Voucher Stacking
 ```
 
 ---

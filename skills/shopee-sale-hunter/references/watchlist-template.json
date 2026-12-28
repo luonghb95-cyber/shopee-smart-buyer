@@ -1,0 +1,39 @@
+{
+  "coinsAvailable": 5000,
+  "platformVoucher": {
+    "code": "SHOPEE-LIVE-15",
+    "type": "percent",
+    "value": 15,
+    "maxDiscount": 50000,
+    "minSpend": 150000
+  },
+  "freeshipVoucher": {
+    "code": "FREESHIP-XTRA",
+    "type": "flat",
+    "value": 30000,
+    "minSpend": 45000
+  },
+  "deals": [
+    {
+      "id": "pad-pygora-ridio",
+      "name": "Pad chuột Balance Pygora Control Ridio (QMTECH STORE)",
+      "variant": "450x400x4mm - Đen",
+      "avoidVariants": ["Bản mỏng 2mm"],
+      "url": "https://shopee.vn/product/94479370/25722266171",
+      "price": 234220,
+      "priceVerified": true,
+      "priceSource": "shopee_live_variant",
+      "baselinePrice": 249000,
+      "targetNetPrice": 205000,
+      "claimedDiscountPct": 15,
+      "shippingFee": 18000,
+      "inStock": true,
+      "safetyDurability": 22,
+      "shopVoucher": {
+        "type": "flat",
+        "value": 10000,
+        "minSpend": 200000
+      }
+    }
+  ]
+}

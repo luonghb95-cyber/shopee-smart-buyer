@@ -1,4 +1,4 @@
-# Shopee Smart Buyer v3.1 — Always-On Rules
+# Shopee Smart Buyer v4.0 — Always-On Rules
 
 When the user asks to find, compare, evaluate, or buy products on Shopee (or e-commerce in general), enforce these non-negotiable guardrails:
 
@@ -11,3 +11,4 @@ When the user asks to find, compare, evaluate, or buy products on Shopee (or e-c
 7. **100-Point Dual Scoring & Parallel Multi-Item Delegation:** Score finalists on the v3.1 rubric (`70 pts Objective` with `priceVerified` + `>= 18/25` Quality-Floor Gate + `30 pts Subjective`). For multi-item shopping lists spanning 2+ distinct categories, delegate parallel category audits to `shopping-auditor` subagents and merge their structured reports.
 8. **Mandatory Exact Variant Selection (Zero-Guess Checkout):** Whenever a recommended listing has multiple selectable variants (size, thickness, version, pack, color), explicitly tell the buyer **which exact variant box to click** AND **which sibling variants in the same listing to avoid** (with a 1-line technical reason), and always include a **Rejected Top-Sellers & False-Economy Traps** table.
 9. **Respect Platform Anti-Bot Boundaries:** If Shopee triggers a CAPTCHA or login wall, never attempt to bypass it. Ask the user to complete it in the browser or fall back to official/scientific verification with transparent `Giá: Chưa xác thực (cần mở link xem)` and unverified-stock labeling—never guess prices.
+10. **Auto Săn Sale & Zero-Auto-Payment Guardrail (v4.0):** When hunting Flash Sales or stacking vouchers/Shopee Coins (`get_flash_sale`, `get_my_vouchers`, `get_coins`), ALWAYS compute true stacked Net Price and detect Fake Sales (`FAKE_SALE_TRAP` vs normal `baselinePrice`) deterministically via `skills/shopee-sale-hunter/scripts/sale_hunter.mjs`, enforce the `>= 18/25` Quality Floor (never chase 50%-off junk), and **NEVER auto-checkout or auto-pay**—stop cleanly at `add_to_cart` (only with user consent) + checkout voucher checklist.

@@ -5,6 +5,18 @@ All notable changes to **Shopee Smart Buyer** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-28
+
+### Added
+- **Auto Săn Sale Skill (`skills/shopee-sale-hunter/SKILL.md`):** Dedicated Flash Sale, voucher stacking, fake-sale detection, and scheduled watchlist monitoring workflow (Mode A: Instant Flash Sale & Voucher Sweep; Mode B: Recurring Watchlist Cron Monitor).
+- **Deterministic Voucher & Net-Price Engine (`skills/shopee-sale-hunter/scripts/sale_hunter.mjs`):** Zero-dependency Node.js ESM CLI & library (`calculateNetPrice`, `evaluateDeals`, `formatDealReport`) that stacks Shop Voucher + Platform Voucher (% with cap & `minSpend`) + Freeship + Shopee Coins (`Xu`), compares against normal `baselinePrice` to catch **Fake Sales (`FAKE_SALE_TRAP`)**, outputs `BUY_NOW` / `NEAR_TARGET_WATCH` / `WAIT_FOR_FLASH_SALE` / `SKIP_FAKE_SALE` / `REJECT`, and enforces `PRICE_UNVERIFIED`, `OUT_OF_STOCK`, and `QUALITY_FLOOR_FAIL` (`< 18/25`).
+- **Sale Hunter Subagent (`agents/sale-hunter.md`):** Specialized deal-hunting subagent with strict **Zero Auto-Payment** boundary (stops at `add_to_cart` + voucher checklist).
+- **Watchlist Template (`skills/shopee-sale-hunter/references/watchlist-template.json`):** Ready-to-use JSON schema for automated price-drop & Flash Sale tracking.
+- **Sale Hunter Test Suite (`tests/test_sale_hunter.mjs`):** 5 unit & CLI tests covering multi-layer voucher + coins stacking, `BUY_NOW` triggers, `FAKE_SALE_TRAP` detection, all hard gates, and CLI execution.
+
+### Changed
+- **Manifest, Rules & Docs (`plugin.json`, `rules/AGENTS.md`, `README.md`):** Bumped to `4.0.0`, added Rule #10 (Auto Săn Sale & Zero-Auto-Payment Guardrail), and updated architecture & usage documentation.
+
 ## [3.1.0] - 2026-12-28
 
 ### Added
