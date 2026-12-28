@@ -1,8 +1,8 @@
 {
   "name": "shopee-smart-buyer",
   "displayName": "Shopee Smart Buyer",
-  "version": "2.0.0",
-  "description": "Evidence-based Shopee product research (v2.0): top-sales discovery, live stock & variant verification, anti-false-economy Lifetime ROI (TCO) algorithm with quality-floor gating, INCI/material toxicology auditing, exact variant selection, and 100-point objective + subjective scoring.",
+  "version": "3.0.0",
+  "description": "Evidence-based Shopee product research (v3.0): 7-phase pipeline with bottom-up top-sales discovery, live stock & exact variant verification, 1-3 star review defect mining, deterministic Lifetime ROI (TCO) calculator with >=18/25 quality-floor gating, 7 category playbooks, scientific INCI/material auditing, parallel shopping-auditor delegation, and Zero-Guess Checkout.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Nguyen Thanh Luong",
@@ -11,8 +11,8 @@
   "homepage": "https://github.com/luonghb95-cyber/shopee-smart-buyer",
   "repository": "https://github.com/luonghb95-cyber/shopee-smart-buyer",
   "suggestedPrompts": [
-    "Tìm và chấm điểm top 5 bình giữ nhiệt Inox 304 bán chạy nhất trên Shopee theo ROI dài hạn",
-    "Nghiên cứu pad chuột gaming và feet chấm PTFE bền 2-3 năm, kiểm tra còn hàng và chỉ rõ chọn phân loại nào",
-    "So sánh và đánh giá khoa học các loại Vitamin D3 K2 phổ biến trên Shopee theo chi phí mỗi ngày dùng"
+    "Tìm và chấm điểm top 5 bình giữ nhiệt Inox 304 bán chạy nhất trên Shopee theo TCO dài hạn và lọc lỗi đánh giá 1-3 sao",
+    "Nghiên cứu pad chuột gaming và feet chấm PTFE bền 2-3 năm chống ẩm nồm, kiểm tra tồn kho thực và chỉ rõ bấm ô phân loại nào",
+    "Lập giỏ hàng tối ưu trên Shopee gồm Vitamin D3 K2, sữa rửa mặt không hương liệu và chảo Inox 304 không phủ chống dính theo ROI dài hạn"
   ]
 }

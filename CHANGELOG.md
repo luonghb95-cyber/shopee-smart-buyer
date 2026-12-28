@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to **Shopee Smart Buyer** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [3.0.0] - 2026-12-28
+
+### Added
+- **Deterministic Lifetime ROI Calculator (`skills/shopee-expert-buyer/scripts/roi_calculator.mjs`):** Zero-dependency Node.js ESM CLI and importable module (`evaluateCandidates`) that computes Total Cost of Ownership (TCO) across durables (`price / expectedGoodMonths`), consumables (`price / effectiveUses`), and supplements (`price / effectiveDays`), enforces hard quality-floor and stock gates, ranks passing candidates, and outputs Markdown or `--json` reports.
+- **7-Category Vietnam Playbooks (`skills/shopee-expert-buyer/references/category-playbooks.md`):** Domain-specific audit playbooks for (1) Skincare & Personal Care, (2) Supplements & Nutrition, (3) Cookware & Food Contact, (4) PC Peripherals & Electronics, (5) Textiles & Apparel, (6) Home & Health Devices, and (7) Sports Gear — detailing quality floors, red-flag traps, realistic lifespans, A/B/C/D variant traps, and Vietnam-specific factors (humidity/nồm, counterfeit hubs).
+- **1–3★ Defect Mining Phase:** Dedicated review-mining step using `get_product_reviews` (`filter: "1"` / `"2"` / `"3"`) to surface real failure modes such as delamination, peeling, counterfeit seals, and short expiration dates.
+- **Anti-Counterfeit & Bait-Price Rules:** Explicit detection rules for decoy mini-variants, grey-market counterfeit hubs, and unverified third-party resellers in `scoring-rubric.md`.
+- **Automated Test Suite (`tests/test_roi_calculator.mjs`):** Zero-dependency `node:test` + `node:assert/strict` unit and CLI integration tests covering false-economy TCO reversals, the `< 18/25` Quality-Floor Gate, the Out-of-Stock Gate, supplement cost-per-effective-day normalization, and CLI execution.
+- **Open-Source Packaging:** Added `LICENSE` (MIT) and `CHANGELOG.md`.
+
+### Changed
+- **7-Phase Research Pipeline (`skills/shopee-expert-buyer/SKILL.md`):** Expanded from 6 to 7 phases, integrating `category-playbooks.md`, `roi_calculator.mjs`, 1–3★ defect mining, and parallel `shopping-auditor` delegation for multi-item lists.
+- **Structured Subagent Audit Contract (`agents/shopping-auditor.md`):** Upgraded to v3.0 with a strict JSON/Markdown output schema aligned with the 7-phase workflow and deterministic ROI calculator.
+- **Always-On Guardrails (`rules/AGENTS.md`):** Tightened v3.0 guardrails for bottom-up `top_sales` discovery, live variant/stock verification, Lifetime ROI (TCO) + `>= 18/25` Quality-Floor gating, 1–3★ defect mining, scientific INCI/material verification, and exact variant selection.
+- **Manifest & Documentation (`plugin.json`, `README.md`):** Bumped plugin version to `3.0.0` and overhauled `README.md` with v3.0 architecture, 7-phase pipeline, Lifetime ROI TCO guide, CLI usage, installation, Shopee MCP setup, and CAPTCHA troubleshooting.
+
+## [2.0.0] - 2026-12-27
+
+### Added
+- **Live Stock & Variant Verification:** Integrated `get_product_variants` and `get_product_detail` checks to eliminate out-of-stock listings and bait-and-switch variant pricing.
+- **Anti-False-Economy Lifetime ROI (TCO) Algorithm & Quality-Floor Gate:** Introduced multi-year TCO (`TCO/month`, cost per effective dose/use) and a hard `>= 18/25` Safety/Material/Durability gate.
+- **Zero-Guess Exact Variant Picker:** Added explicit instructions for multi-option Shopee listings (which exact box to click and which sibling variants to avoid).
+
+### Changed
+- Upgraded `SKILL.md`, `rules/AGENTS.md`, `agents/shopping-auditor.md`, and `references/scoring-rubric.md` to v2.0.
+
+## [1.0.0] - 2026-12-26
+
+### Added
+- Initial release of the **Shopee Smart Buyer** Antigravity plugin (`plugin.json`, `mcp_config.json`, `rules/AGENTS.md`, `agents/shopping-auditor.md`, `skills/shopee-expert-buyer/SKILL.md`, `skills/shopee-expert-buyer/references/scoring-rubric.md`).
+- Pre-wired `@bintangtimurlangit/shopee-mcp` for `shopee.vn`.
+- Bottom-up `top_sales` discovery, INCI/material verification, and 100-point dual scoring rubric (`70 Objective` + `30 Subjective`).

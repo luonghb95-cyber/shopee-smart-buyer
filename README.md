@@ -1,70 +1,204 @@
-# Shopee Smart Buyer v2.0 — Antigravity Plugin
+# Shopee Smart Buyer v3.0 — Antigravity Plugin
 
-An evidence-based shopping research plugin for **Google Antigravity** (and MCP-compatible AI agents) that turns an AI assistant into a domain expert for **Shopee Vietnam (`shopee.vn`)**.
+[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
+[![Platform](https://img.shields.io/badge/Shopee-shopee.vn-ee4d2d.svg)](https://shopee.vn)
 
-### What's New in v2.0
-1. **Live Stock & Variant Verification:** Checks `get_product_variants` / `get_product_detail` so out-of-stock listings and bait-and-switch variant prices are caught before recommendation.
-2. **Anti-False-Economy Lifetime ROI (TCO) Algorithm + Quality-Floor Gate:** Stops recommending cheap junk that peels, breaks, or degrades in a few months. Ranks products by **Total Cost of Ownership (`TCO/tháng` or `₫/liều hiệu quả`)** and enforces a mandatory **`>= 18/25` Safety/Material/Durability Gate**.
-3. **Zero-Guess Exact Variant Picker:** For every Shopee listing with multiple options (A/B/C/D: size, thickness, version, color, pack), explicitly tells you **which exact box to click** and which sibling variants to avoid.
+An evidence-based, open-source shopping research plugin for **Google Antigravity** (and MCP-compatible AI agents) that turns your AI assistant into a rigorous product auditor for **Shopee Vietnam (`shopee.vn`)**.
 
----
-
-## Core 6-Phase Pipeline
-
-1. **Requirement & Quality-Floor Lock** — Define hard constraints and minimum durability/safety standards.
-2. **Bottom-Up Market Discovery (`top_sales` First)** — Search generic category keywords sorted by real sales volume instead of old brand lock-in.
-3. **Live Stock, Variant & Lifetime ROI (TCO) Audit** — Verify stock, real variant price, and multi-year TCO / cost-per-effective-unit.
-4. **Scientific, INCI & Material Verification** — Cross-check real INCI lists, cookware/textile/peripheral materials, and supplement bioavailability against biomedical & technical literature (`PubMed`, `OpenAlex`, `Europe PMC`, `openFDA`).
-5. **100-Point Dual Scoring Rubric** — `70 Objective` (with `>= 18/25` Quality-Floor Gate) + `30 Subjective`.
-6. **Zero-Guess Checkout Output** — Top Pick + Exact Variant Selection Guide + Rejected Top-Sellers & False-Economy Traps.
+Instead of parroting sponsored listings or recommending cheap false-economy junk, **Shopee Smart Buyer v3.0** combines live Shopee MCP data, 1–3★ defect mining, scientific INCI/material verification, 7 Vietnam-specific category playbooks, and a deterministic **Lifetime ROI (Total Cost of Ownership)** calculator.
 
 ---
 
-## Plugin Structure
+## What's New in v3.0
+
+1. **Deterministic Lifetime ROI Calculator (`roi_calculator.mjs`):** Zero-dependency Node.js ESM CLI & module that computes TCO across durables, consumables, and supplements, enforces hard quality-floor and stock gates, and ranks passing candidates reproducibly.
+2. **7-Category Vietnam Playbooks (`category-playbooks.md`):** Field-tested quality floors, red-flag traps, realistic lifespans, A/B/C/D variant traps, and Vietnam climate/market factors (*nồm* humidity, counterfeit hubs) across 7 core categories.
+3. **1–3★ Review Defect Mining:** Actively pulls low-star reviews (`get_product_reviews` with `filter: "1" | "2" | "3"`) to uncover real-world failure modes (edge delamination, counterfeit seals, short expiry dates) hidden behind inflated 4.9★ averages.
+4. **7-Phase Pipeline + Parallel Subagent Auditing:** Delegates multi-item shopping lists to parallel `shopping-auditor` subagents using a strict structured audit contract.
+5. **Automated QA Suite (`tests/test_roi_calculator.mjs`):** Built-in `node:test` verification covering false-economy TCO reversals, the `< 18/25` Quality-Floor Gate, Out-of-Stock gating, supplement dose normalization, and CLI execution.
+
+---
+
+## Architecture
 
 ```text
 shopee-smart-buyer/
-├── plugin.json                                      # Plugin manifest (v2.0.0)
-├── mcp_config.json                                  # Pre-wired @bintangtimurlangit/shopee-mcp (shopee.vn)
-├── assets/logo.svg                                  # Plugin icon
-├── rules/AGENTS.md                                  # Always-on v2.0 shopping guardrails
-├── agents/shopping-auditor.md                       # Parallel product, stock, TCO & INCI auditor subagent
-└── skills/shopee-expert-buyer/
-    ├── SKILL.md                                     # 6-phase A-to-Z research & scoring workflow (v2.0)
-    └── references/scoring-rubric.md                 # TCO ROI algorithm, 100-pt rubric, INCI & material watchlist
+├── plugin.json                                           # Antigravity plugin manifest (v3.0.0)
+├── mcp_config.json                                       # Pre-wired @bintangtimurlangit/shopee-mcp (shopee.vn)
+├── README.md                                             # Documentation & usage guide
+├── CHANGELOG.md                                          # Release history (v1.0.0 -> v3.0.0)
+├── LICENSE                                               # MIT License
+├── assets/
+│   └── logo.svg                                          # Plugin icon
+├── rules/
+│   └── AGENTS.md                                         # Always-on v3.0 shopping guardrails
+├── agents/
+│   └── shopping-auditor.md                               # Parallel product, stock, TCO & INCI auditor subagent
+├── skills/
+│   └── shopee-expert-buyer/
+│       ├── SKILL.md                                      # 7-phase A-to-Z research & scoring workflow (v3.0)
+│       ├── references/
+│       │   ├── scoring-rubric.md                         # 100-pt dual rubric, TCO formulas & anti-counterfeit rules
+│       │   └── category-playbooks.md                     # 7 Vietnam category playbooks (quality floors & traps)
+│       └── scripts/
+│           └── roi_calculator.mjs                        # Zero-dependency deterministic TCO & scoring CLI
+└── tests/
+    └── test_roi_calculator.mjs                           # Automated unit & CLI test suite (node:test)
 ```
+
+---
+
+## 7-Phase Evidence-Based Pipeline
+
+```text
+Phase 1: Requirement, Budget & Quality-Floor Lock (loads category-playbooks.md)
+   │
+   ▼
+Phase 2: Bottom-Up Market Discovery (top_sales first + Official Mall pass)
+   │
+   ▼
+Phase 3: Live Stock & Exact Variant Verification (defeats bait-price decoys)
+   │
+   ▼
+Phase 4: 1–3★ Defect Mining (peeling, fakes, expired dates, seller issues)
+   │
+   ▼
+Phase 5: Scientific, INCI & Material Verification (PubMed / OpenAlex / openFDA)
+   │
+   ▼
+Phase 6: Deterministic Lifetime ROI (TCO) & 100-Point Scoring (roi_calculator.mjs)
+   │
+   ▼
+Phase 7: Zero-Guess Checkout Output (Exact Variant to click + Avoid list + Rejected table)
+```
+
+For multi-item shopping lists, independent items are dispatched in parallel to `agents/shopping-auditor.md` and consolidated into a single checkout table.
+
+---
+
+## Lifetime ROI (TCO) & 100-Point Dual Rubric
+
+Cheap sticker prices often hide **false economies**—products that peel, turn muddy in Vietnam's humidity, underdose active ingredients, or fail within months. Shopee Smart Buyer ranks candidates by **True Lifetime ROI** and enforces two hard gates:
+
+### Hard Disqualification Gates
+- **Quality-Floor Gate (`Safety / Material / Durability < 18/25`):** Automatically disqualified regardless of how cheap the sticker price is.
+- **Out-of-Stock Gate (`inStock === false`):** Automatically disqualified so you never waste time clicking dead listings.
+
+### TCO Formulas by Product Type
+
+| Product Type | Formula | Example |
+| :--- | :--- | :--- |
+| **Durables** *(pads, cookware, bottles, gear)* | `TCO/month = variantPrice / expectedGoodMonths` | 55k pad lasting 4 mo (`13,750₫/mo`) vs. 150k Fantech Agile MP453 lasting 30 mo (`5,000₫/mo`) → **150k pad is 2.75× cheaper over its lifespan.** |
+| **Consumables** *(skates, filters, cleansers)* | `Cost/use = variantPrice / effectiveUses` | 40-dot virgin PTFE pack (`4 sets × 10 dots`) normalized to `₫/replacement`. |
+| **Supplements** *(vitamins, omega-3, protein)* | `Cost/effective day = variantPrice / effectiveDays` | Normalizes 1000 IU vs. 2000 IU capsules to the user's actual daily target dose. |
+
+### 100-Point Scoring Breakdown
+
+| Dimension | Points | Criteria |
+| :--- | :---: | :--- |
+| **1. Safety, Material / INCI Integrity & Durability** | `25` | **Hard Gate `>= 18/25`** — Zero red-flag hazards, proven multi-year durability |
+| **2. Scientific Efficacy / Technical Performance** | `15` | Clinical evidence (RCT/meta-analysis) or verified engineering specs |
+| **3. True Lifetime ROI (TCO / Cost-per-Unit)** | `15` | Multi-year TCO/month or cost per effective dose/use |
+| **4. Market Proof, Live Stock & Seller Trust** | `15` | Verified in-stock status, real units sold, rating `>= 4.8★`, Official Mall |
+| **5. Real-World UX & Practicality** | `15` | Comfort, humidity stability, ease of maintenance, shipping speed |
+| **6. User-Fit Score** | `15` | Fit with exact budget, climate, lifestyle, and goals |
+| **Total** | **`100`** | **`70 Objective` + `30 Subjective`** |
+
+---
+
+## 7 Vietnam Category Playbooks
+
+`skills/shopee-expert-buyer/references/category-playbooks.md` encodes domain knowledge for the 7 highest-risk Shopee VN categories:
+
+1. **Skincare & Personal Care** — INCI screening, fragrance/EDC traps, counterfeit skincare hubs.
+2. **Supplements & Nutrition** — Bioavailable forms, effective daily dose normalization, heat/humidity degradation, fake seal detection.
+3. **Cookware & Food Contact** — Uncoated SUS304/316 vs. peeling PTFE/PFAS coatings, fake "inox" alloys.
+4. **PC Peripherals & Electronics** — Humidity-resistant mousepads, rounded virgin PTFE skates, authentic GaN chargers.
+5. **Textiles & Apparel** — Real cotton/linen/merino vs. `"cotton lạnh"` polyester traps, seam & shrinkage checks.
+6. **Home & Health Devices** — Dehumidifiers, air purifiers, water filters, replacement filter TCO traps.
+7. **Sports Gear** — Artificial turf (*sân cỏ nhân tạo*) durability, sole separation, genuine vs. rep/fake footwear & gear.
+
+---
+
+## ROI Calculator CLI Usage
+
+`skills/shopee-expert-buyer/scripts/roi_calculator.mjs` runs with **zero external dependencies** on Node.js 18+ (Windows, macOS, and Linux).
+
+```bash
+# Evaluate candidates from a JSON file and print a Markdown report
+node skills/shopee-expert-buyer/scripts/roi_calculator.mjs candidates.json
+
+# Custom report title
+node skills/shopee-expert-buyer/scripts/roi_calculator.mjs candidates.json --title "Desk Setup Audit"
+
+# Output machine-readable JSON
+node skills/shopee-expert-buyer/scripts/roi_calculator.mjs candidates.json --json
+
+# Pipe JSON via stdin
+cat candidates.json | node skills/shopee-expert-buyer/scripts/roi_calculator.mjs --json
+```
+
+*(Programmatic usage: import `{ calculateTco, evaluateCandidates, formatMarkdownReport }` directly from `./skills/shopee-expert-buyer/scripts/roi_calculator.mjs`.)*
 
 ---
 
 ## Installation (Antigravity Desktop)
 
-1. Clone this repository into your Antigravity plugins folder:
-   - **Windows (PowerShell):**
-     ```powershell
-     git clone https://github.com/luonghb95-cyber/shopee-smart-buyer.git "$env:USERPROFILE\.gemini\config\plugins\shopee-smart-buyer"
-     ```
-   - **macOS / Linux:**
-     ```bash
-     git clone https://github.com/luonghb95-cyber/shopee-smart-buyer.git ~/.gemini/config/plugins/shopee-smart-buyer
-     ```
-2. One-time Shopee browser setup (free, no paid API key required):
-   ```bash
-   npx -y @bintangtimurlangit/shopee-mcp install
-   SHOPEE_DOMAIN=shopee.vn npx -y @bintangtimurlangit/shopee-mcp login
-   ```
-   *(Windows PowerShell: `$env:SHOPEE_DOMAIN="shopee.vn"; npx -y @bintangtimurlangit/shopee-mcp login`)*
-3. Enable **Shopee Smart Buyer** in Antigravity **Plugins / Customizations**.
+### 1. Clone the Plugin
+
+- **Windows (PowerShell):**
+  ```powershell
+  git clone https://github.com/luonghb95-cyber/shopee-smart-buyer.git "$env:USERPROFILE\.gemini\config\plugins\shopee-smart-buyer"
+  ```
+- **macOS / Linux:**
+  ```bash
+  git clone https://github.com/luonghb95-cyber/shopee-smart-buyer.git ~/.gemini/config/plugins/shopee-smart-buyer
+  ```
+
+### 2. Set Up Shopee MCP (One-Time, Free)
+
+This plugin ships pre-wired with [`@bintangtimurlangit/shopee-mcp`](https://www.npmjs.com/package/@bintangtimurlangit/shopee-mcp) configured for `shopee.vn` in [`mcp_config.json`](mcp_config.json). No paid API key is required.
+
+Install Playwright browser binaries and log in to your Shopee VN session once:
+
+- **Windows (PowerShell):**
+  ```powershell
+  npx -y @bintangtimurlangit/shopee-mcp install
+  $env:SHOPEE_DOMAIN="shopee.vn"
+  npx -y @bintangtimurlangit/shopee-mcp login
+  ```
+- **macOS / Linux:**
+  ```bash
+  npx -y @bintangtimurlangit/shopee-mcp install
+  SHOPEE_DOMAIN=shopee.vn npx -y @bintangtimurlangit/shopee-mcp login
+  ```
+
+### 3. Enable in Antigravity
+
+Open **Antigravity → Plugins / Customizations** and enable **Shopee Smart Buyer**.
 
 ---
 
-## Scoring Framework Summary (v2.0)
+## CAPTCHA & Anti-Bot Troubleshooting
 
-| Dimension | Points | What It Measures |
-| :--- | :---: | :--- |
-| **1. Safety, Material / INCI Integrity & Durability** | `25` | **Hard Gate `>= 18/25`** — Zero red-flag hazards, proven multi-year durability |
-| **2. Scientific Efficacy / Technical Performance** | `15` | Clinical evidence (RCT/Meta-analysis) or verified material/engineering specs |
-| **3. True Lifetime ROI (TCO / Cost-per-Unit)** | `15` | Multi-year TCO/month or cost per effective dose/use (anti-false-economy) |
-| **4. Market Proof, Live Stock & Seller Trust** | `15` | Confirmed in stock, real units sold, rating `>= 4.8★`, Mall / Official Store |
-| **5. Real-World UX & Practicality** | `15` | Texture, humidity stability, ease of cleaning/use, shipping speed |
-| **6. User-Fit Score** | `15` | Alignment with user's exact budget, climate, lifestyle, and goals |
-| **Total** | **`100`** | **`70 Objective` + `30 Subjective`** |
+Shopee Vietnam uses aggressive anti-bot protection. This plugin **never** attempts to bypass or solve CAPTCHAs programmatically. If `get_product_variants`, `get_product_detail`, or `get_product_reviews` returns a verification challenge or empty response:
+
+1. **Refresh your authenticated session:** Re-run `npx -y @bintangtimurlangit/shopee-mcp login` (with `SHOPEE_DOMAIN=shopee.vn`) and complete any sign-in or verification prompt directly in the visible browser window.
+2. **Avoid rapid burst queries:** Keep search limits modest (`8–10` items) and only inspect variants/reviews for your top 3–5 finalists.
+3. **Graceful fallback (built into v3.0):** When a live check is blocked by Shopee's verification gate, the workflow explicitly labels stock as unverified due to CAPTCHA and provides direct **Shopee Mall** links plus a `sortBy=sales` fallback URL so you can confirm stock in one click.
+
+---
+
+## Running Tests
+
+```bash
+node --test tests/test_roi_calculator.mjs
+```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE) © 2026 Nguyen Thanh Luong.

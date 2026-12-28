@@ -1,83 +1,122 @@
 ---
 name: shopee-expert-buyer
-description: End-to-end expert Shopee product researcher and evidence-based auditor (v2.0). Discovers top-selling products via generic category search, verifies live stock and exact variants, applies an anti-false-economy Lifetime ROI (TCO) and Quality-Floor algorithm, audits INCI/materials/supplements against scientific literature, scores finalists on a 100-point rubric, and tells the buyer exactly which variant box to click. Use whenever the user asks to find, compare, evaluate, or buy products on Shopee.
+description: End-to-end expert Shopee product researcher and evidence-based auditor (v3.0). Runs a 7-phase workflow combining bottom-up top-sales discovery, live stock & variant price verification, 1-3 star review defect mining, scientific INCI/material auditing, deterministic Lifetime ROI (TCO) & 100-point scoring via scripts/roi_calculator.mjs with a >=18/25 Quality-Floor Gate, parallel shopping-auditor delegation for multi-item lists, and Zero-Guess Checkout variant instructions. Use whenever the user asks to find, compare, evaluate, or buy products on Shopee.
 ---
 
-# Shopee Expert Buyer v2.0 (A-to-Z Evidence-Based Research)
+# Shopee Expert Buyer v3.0 (7-Phase Evidence-Based Pipeline)
 
-Run this 6-phase workflow to turn any shopping request into a verified, in-stock, high-ROI buying decision backed by live Shopee data, material/biomedical science, and exact checkout instructions.
+Run this 7-phase workflow to turn any single-item or multi-item shopping request into a verified, in-stock, high-ROI buying decision backed by live Shopee data, 1–3★ defect mining, material/biomedical science, deterministic TCO math, and zero-guesswork checkout instructions.
 
-Load `references/scoring-rubric.md` whenever scoring products, calculating Lifetime ROI (TCO), or auditing INCI/materials/supplements.
+**Core References & Tooling (Load as needed):**
+- `references/scoring-rubric.md` — v3.0 100-point Dual Rubric, Quality-Floor Gate (`>= 18/25`), TCO formulas, anti-counterfeit & bait-price rules.
+- `references/category-playbooks.md` — 7 Vietnam-calibrated category playbooks (Skincare/Personal Care, Supplements/Nutrition, Cookware/Food Contact, PC Peripherals/Electronics, Textiles/Apparel, Home/Health Devices, Sports Gear) with quality floors, red-flag traps, variant traps, and climate/humidity (`nồm`) factors.
+- `scripts/roi_calculator.mjs` — Zero-dependency Node.js ESM script for deterministic TCO calculation, hard-gate enforcement, and 100-point ranking.
 
 ---
 
-## Phase 1: Requirement, Budget & Quality-Floor Lock
+## Phase 1: Requirement, Category Playbook & Quality-Floor Lock
 Extract from the user's prompt (ask only if critically ambiguous; otherwise state assumptions and proceed):
-- **Product category & goal:** What exact job must the product do?
-- **Hard constraints:** Health/safety rules (e.g., EDC-free/0% Parfum, SLS-free, uncoated Inox 304), environment (e.g., Hanoi humidity, concrete wall vs turf, room-temp storage).
-- **Functional Quality Floor:** Define the **minimum engineering/material standard** below which a product becomes a false economy (breaks, delaminates, irritates, or underperforms early). Never recommend items below this floor, even on a tight budget.
+1. **Category & Job-to-Be-Done:** Map the request to its playbook in `references/category-playbooks.md`.
+2. **Hard Constraints:** Health/safety rules (e.g., EDC-free / `0% Parfum`, `SLS-free`, uncoated `SUS304`), local environment (e.g., Northern Vietnam humidity/`nồm`, hard water, room-temp storage), and realistic budget.
+3. **Functional Quality Floor:** Lock the minimum engineering/material standard below which a product becomes a false economy (`< 18/25` auto-disqualifies, even on a tight budget).
+4. **Parallel Delegation for Multi-Item Shopping Lists:**
+   - If the user requests **2 or more distinct product categories** (e.g., a full desk setup, skincare routine, or nutrition stack), spawn one `shopping-auditor` subagent per category **in parallel**.
+   - Pass each `shopping-auditor` its category constraints, budget share, and Vietnam climate/use context. Wait for all structured audit reports, then synthesize them into a single unified Zero-Guess Checkout plan in Phase 7.
 
 ---
 
 ## Phase 2: Bottom-Up Market Discovery (`top_sales` First)
-**Rule:** Do NOT search only by pre-assumed brand names. Discover what dominates Shopee right now.
+**Rule:** Never lock into pre-assumed brand names. Discover what actually dominates Shopee right now.
 
-1. Query Shopee using `shopee-smart-buyer-shopee` MCP (`search_products`):
-   - Use **generic category keywords** sorted by `sort: "top_sales"`, `minRating: 4`, `limit: 8–10`.
-   - Run a second pass with `officialMallOnly: true` for high-counterfeit categories (supplements, skincare, branded peripherals).
-2. Capture for every candidate:
-   - Title, exact listing price + voucher price, rating (`⭐`), units sold (`đã bán`), seller location, `shopId`, `itemId`, and direct URL.
-
----
-
-## Phase 3: Live Stock Check, Variant Mapping & Lifetime ROI (TCO) Audit
-**Never recommend an out-of-stock listing or a false-economy cheap trap.**
-
-1. **Stock & Variant Verification:**
-   - For the top 3–5 finalists, call `get_product_variants` (or `get_product_detail`) to confirm:
-     - The listing is active and the **exact target variant is IN STOCK (`in_stock: true`)**.
-     - Exact price of the **target variant** (not the bait-and-switch cheapest mini variant shown on the search card!).
-   - If Shopee's anti-bot CAPTCHA blocks `get_product_variants` / `get_product_detail`, do NOT bypass it—explicitly label stock as *"chưa xác thực tồn kho tự động do CAPTCHA"* and include a backup Mall link + `sortBy=sales` fallback.
-2. **True Lifetime ROI (TCO) Calculation:**
-   - **Durables** (mousepads, pans, bottles, gear):
-     $$\text{TCO/tháng} = \frac{\text{Giá phân loại đạt chuẩn}}{\text{Số tháng dùng còn tốt (trước khi rít / bung / hỏng)}}$$
-     *Example:* A 55k unbranded pad that gets muddy/peels in 4 months costs `13.8k/month` with poor UX; a 150k Fantech Agile MP453 lasting 30 months costs `5k/month` with superior UX -> **the 150k pad has 2.7x better ROI!**
-   - **Consumables / Supplements / Food:**
-     $$\text{Giá/đơn vị hiệu quả} = \frac{\text{Giá phân loại}}{\text{Số liều hiệu quả / Số lần thay / Số tháng dùng}}$$
-     *(e.g., `₫/lần thay feet`, `₫/ngày 2000 IU D3`, `₫/25g protein`, `₫/100ml`).*
-   - **Quality-Floor Gate:** Any item that fails basic durability, material integrity, or safety is **disqualified immediately** regardless of how cheap its sticker price is.
+1. Query `shopee-smart-buyer-shopee` MCP (`search_products`):
+   - Pass 1: Generic Vietnamese/English category keywords sorted by `sort: "top_sales"`, `minRating: 4`, `limit: 8–10`.
+   - Pass 2 (mandatory for high-counterfeit categories: skincare, supplements, branded peripherals/electronics): Repeat with `officialMallOnly: true`.
+2. Record for every candidate:
+   - Listing title, search-card price, rating (`⭐`), units sold (`đã bán`), seller location, Mall/Preferred badge, `shopId`, `itemId`, and direct Shopee URL.
 
 ---
 
-## Phase 4: Scientific, INCI & Material Verification
+## Phase 3: Live Stock & Exact Variant Verification (Defeating Bait Prices)
+**Never recommend an out-of-stock listing or score a product using its search-card bait price.**
+
+1. For the top 3–5 finalists, call `get_product_variants` (and `get_product_detail` when full specs/description are needed) to confirm:
+   - The listing is active and the **exact target variant is IN STOCK (`in_stock: true`)**.
+   - The **real price of the exact target variant** (defeating bait-and-switch cards that display a 15k mini sample, carrying pouch, or wrong-size option).
+   - Every sibling variant (A/B/C/D: size, thickness, version, pack count, scent/color) so you can flag traps inside the same listing.
+2. **Anti-Bot / CAPTCHA Boundary:** If Shopee triggers a CAPTCHA or login wall, never attempt to bypass it. Label stock explicitly as *"chưa xác thực tồn kho tự động do CAPTCHA"*, ask the user to verify in browser if needed, and provide a backup Shopee Mall link.
+
+---
+
+## Phase 4: 1–3★ Review Defect Mining (Real-World Failure Audit)
+Inflated `4.9★` ratings routinely hide systemic failure modes from 5★ "giao hàng nhanh, chưa dùng" reviews.
+
+1. For every finalist that passes Phase 3, call `get_product_reviews` filtered specifically to negative/critical tiers:
+   - `filter: "1"` (1★ critical failures)
+   - `filter: "2"` (2★ recurring defects)
+   - `filter: "3"` (3★ practical trade-offs & early wear)
+2. Mine and classify concrete defect patterns:
+   - **Durability / Material Failure:** edge delamination, unstitched fraying, non-stick coating peeling, rubber cracking, sensor spin-out, coil whine, DOA units.
+   - **Authenticity / Freshness:** fake or tampered seals, missing Vietnamese sub-labels (`tem phụ`), mismatched batch codes, short expiry dates (`date cận` < 6 months), oxidized/separated serums or oils.
+   - **Fulfillment / Variant Traps:** shop shipping wrong variant/size, misleading dimensions/weight, refused warranty.
+3. Feed findings directly into the rubric: deduct from *Safety/Material/Durability* or *Market Proof/Authenticity*, or **immediately disqualify** listings showing systemic counterfeit or structural failure reports.
+
+---
+
+## Phase 5: Scientific, INCI & Material Verification
 Verify **real composition and physical specs**, never Shopee banner claims:
-1. **Cosmetics / Personal Care / Oral Care:** Pull full official **INCI** and screen against `references/scoring-rubric.md` (`Parfum/Phthalates`, `Parabens`, `Triclosan`, `Oxybenzone`, `SLS`, `Lavender/Tea Tree`).
-2. **Supplements / Food:** Verify **chemical form & bioavailability** and grade clinical evidence (`PubMed`, `OpenAlex`, `Europe PMC`, `openFDA`).
-3. **Hardware / Peripherals / Cookware / Textiles:** Verify real engineering specs (e.g., `SUS304` uncoated vs `PTFE/PFAS`, `95–100% Cotton` vs `"cotton lạnh"` polyester, hardened virgin `PTFE` rounded dots vs unrounded PVC, `low-profile stitched` humidity-resistant cloth vs cheap glued pad).
+1. **Skincare / Personal Care / Oral Care:** Pull the full official **INCI** list and screen against `references/scoring-rubric.md` and `references/category-playbooks.md` (`Parfum/Phthalates`, `Parabens`, `Triclosan`, `Oxybenzone`, `SLS`, `Lavender/Tea Tree`).
+2. **Supplements / Nutrition:** Verify **chemical form, elemental dosage, and bioavailability** (e.g., Magnesium Glycinate/Citrate vs Oxide, K2 MK-7 vs MK-4, D3 IU per drop/softgel) and cross-check clinical evidence via `PubMed`, `OpenAlex`, `Europe PMC`, or `openFDA`.
+3. **Hardware / Cookware / Textiles / Sports Gear:** Verify true engineering specs (`SUS304` uncoated tri-ply vs `PTFE/PFAS`, `95–100% Cotton` vs `"cotton lạnh"` polyester, rounded virgin `PTFE` dots vs unrounded PVC, humidity-resistant stitched cloth vs glued `2mm` pad, GaN thermal/safety certifications).
 
 ---
 
-## Phase 5: 100-Point Dual Scoring Rubric (v2.0 with Quality-Floor Gate)
-Score every finalist explicitly using `references/scoring-rubric.md`:
-- **Objective Score (70 pts):**
-  1. `Safety, Material / INCI Integrity & Durability` — **0–25 pts** *(Hard Gate: MUST score `>= 18/25` to be recommended!)*
-  2. `Scientific Efficacy / Technical Performance` — **0–15 pts**
-  3. `True Lifetime ROI (TCO / Cost-per-Effective-Unit)` — **0–15 pts**
-  4. `Market Proof, Stock & Seller Authenticity` — **0–15 pts**
-- **Subjective Score (30 pts):**
-  5. `Real-World UX & Practicality` — **0–15 pts**
-  6. `User-Fit Score` — **0–15 pts**
+## Phase 6: Deterministic Lifetime ROI (TCO) & 100-Point Scoring
+Do NOT do mental arithmetic for final rankings. Use `scripts/roi_calculator.mjs` to enforce deterministic TCO math and hard gates.
+
+1. Prepare a JSON array of finalists using each finalist's **verified exact-variant price**, expected lifespan or effective units, live stock status, and criterion scores from `references/scoring-rubric.md`:
+   - **Objective Score (70 pts):**
+     1. `Safety, Material / INCI Integrity & Durability` — **0–25 pts** *(Hard Gate: MUST be `>= 18/25`)*
+     2. `Scientific Efficacy / Technical Performance` — **0–15 pts**
+     3. `True Lifetime ROI (TCO / Cost-per-Effective-Unit)` — **0–15 pts**
+     4. `Market Proof, Live Stock & Seller Authenticity` — **0–15 pts**
+   - **Subjective Score (30 pts):**
+     5. `Real-World UX & Practicality` — **0–15 pts**
+     6. `User-Fit Score` — **0–15 pts**
+2. Run the calculator:
+   ```bash
+   node skills/shopee-expert-buyer/scripts/roi_calculator.mjs candidates.json
+   # or machine-readable JSON output:
+   node skills/shopee-expert-buyer/scripts/roi_calculator.mjs candidates.json --json
+   ```
+3. Verify the script's hard-gate outputs:
+   - Any item with `safetyDurability < 18` or `inStock === false` is automatically moved to **Rejected** with its exact failure reason.
+   - Verdict Tiers: `85–100` (**Strong Buy**), `75–84` (**Recommended / Conditional**), `< 75` or gate failure (**Reject**).
 
 ---
 
-## Phase 6: Actionable Decision Output (Zero-Guess Checkout)
-Every recommendation MUST include:
-1. **Top Pick (Best Lifetime ROI)** + **Value Alternative** (still clearing the Quality Floor — NO junk picks!), showing:
-   - Score breakdown (`Objective /70` + `Subjective /30` = `Total /100`)
-   - Live stock status (`Còn hàng` / backup link)
-   - Exact variant price + **TCO / Cost-per-Effective-Unit**
-   - Direct clickable Shopee link
-2. **Exact Variant Selection Guide ("Bấm đúng ô phân loại nào"):**
-   - For every multi-variant link, explicitly state **which exact option (size, version, color, pack, thickness) to click** AND **which sibling options in the same listing to AVOID** (with 1-line technical reason).
-3. **Scientific / Material Audit Summary** (why this product beats cheaper/more expensive alternatives).
-4. **Rejected Top-Sellers & False-Economy Traps Table** (popular or ultra-cheap items eliminated + exact reason).
+## Phase 7: Zero-Guess Checkout Output
+Present the final recommendation using this exact structure so the buyer can click and check out with zero ambiguity:
+
+```markdown
+### 1. Top Pick (Best Lifetime ROI) — [Product Name]
+- **Score:** `XX/100` (`Objective XX/70` + `Subjective XX/30`) — **[Strong Buy / Recommended]**
+- **Live Stock:** `Còn hàng` *(or `Chưa xác thực do CAPTCHA` + Backup Mall Link)*
+- **Exact Variant Price & TCO:** `XXX,000₫` → **`X,XXX₫ / tháng`** *(or `/ ngày hiệu quả` / `/ lần dùng`)*
+- **Shopee Link:** [Shop Name (Mall/Preferred)](https://shopee.vn/...)
+- **Zero-Guess Variant Selection ("Bấm đúng ô phân loại nào"):**
+  - **Bấm đúng ô:** `[Exact variant name: model + size/thickness/pack + color]` (`XXX,000₫`)
+  - **Tránh các ô cùng link:**
+    - `[Sibling variant A]` — *[1-line technical reason, e.g., thin 2mm glued base peels in 4 months]*
+    - `[Sibling variant B]` — *[1-line technical reason, e.g., scented version contains Parfum]*
+- **1–3★ Review Defect Check:** *[Summary of critical reviews inspected: real failure modes or confirmation of no systemic defects]*
+- **Scientific / Material Audit:** *[Why this beats cheaper traps and pricier brand-taxed options]*
+
+### 2. Value Alternative (Still >= 18/25 Quality Floor) — [Product Name]
+*(Same fields as Top Pick — NEVER recommend sub-floor junk just to hit a lower sticker price.)*
+
+### 3. Rejected Top-Sellers & False-Economy Traps
+| Product (Shopee Top-Seller / Cheap Trap) | Card vs. Real Price | Gate / Metric Failed | Exact Scientific, TCO, or 1–3★ Defect Reason |
+| :--- | :--- | :--- | :--- |
+| [Item A] | `55k` | Quality Floor (`12/25`) & TCO (`13.8k/mo`) | Glued 2mm pad delaminates in 4 months; 1–3★ reviews confirm curling edges & muddy glide in humidity |
+| [Item B] | `89k` (bait `29k`) | Bait Price & 1–3★ Defects | 29k card is mini travel size; 1★ reviews report broken seal & short expiry (`date cận`) |
+```
