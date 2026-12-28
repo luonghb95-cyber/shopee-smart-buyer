@@ -30,11 +30,11 @@ shopee-smart-buyer/
 1. Clone this repository into your Antigravity plugins folder:
    - **Windows (PowerShell):**
      ```powershell
-     git clone https://github.com/<your-username>/shopee-smart-buyer.git "$env:USERPROFILE\.gemini\config\plugins\shopee-smart-buyer"
+     git clone https://github.com/luonghb95-cyber/shopee-smart-buyer.git "$env:USERPROFILE\.gemini\config\plugins\shopee-smart-buyer"
      ```
    - **macOS / Linux:**
      ```bash
-     git clone https://github.com/<your-username>/shopee-smart-buyer.git ~/.gemini/config/plugins/shopee-smart-buyer
+     git clone https://github.com/luonghb95-cyber/shopee-smart-buyer.git ~/.gemini/config/plugins/shopee-smart-buyer
      ```
 2. One-time Shopee browser setup (free, no paid API key required):
    ```bash

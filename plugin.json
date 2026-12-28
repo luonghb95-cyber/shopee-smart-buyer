@@ -5,8 +5,11 @@
   "description": "Evidence-based Shopee product research, INCI/material toxicology auditing, price-per-unit ROI analysis, and 100-point objective + subjective scoring.",
   "logo": "assets/logo.svg",
   "author": {
-    "name": "Nguyen Thanh Luong"
+    "name": "Nguyen Thanh Luong",
+    "url": "https://github.com/luonghb95-cyber"
   },
+  "homepage": "https://github.com/luonghb95-cyber/shopee-smart-buyer",
+  "repository": "https://github.com/luonghb95-cyber/shopee-smart-buyer",
   "suggestedPrompts": [
     "Tìm và chấm điểm top 5 bình giữ nhiệt Inox 304 bán chạy nhất trên Shopee dưới 250k",
     "Nghiên cứu sữa tắm gội sạch nội tiết (0% Parfum/Paraben/Sulfate) bán chạy trên Shopee và chấm điểm 100",
